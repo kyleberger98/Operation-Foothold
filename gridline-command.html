@@ -4882,16 +4882,16 @@ function syncHighlights(){
 /* Combat effects */
 /* the weapon each unit fires; strike() reads this to pick its animation */
 const GUNS={
-  rifle: {n:3, gap:0.08, w:0.012, col:0xfff0b0, speed:15, step:true},
-  smg:   {n:5, gap:0.05, w:0.011, col:0xfff0b0, speed:15, step:true},
-  mg:    {n:5, gap:0.06, w:0.013, col:0xffe08a, speed:16},
-  chain: {n:7, gap:0.04, w:0.013, col:0xffd27a, speed:18},
-  flak:  {n:4, gap:0.09, w:0.016, col:0xffc24d, speed:13, puff:true},
-  sniper:{n:1, w:0.01, col:0xffffff, speed:30, len:0.5, trail:true, flash:0.05},
-  cannon:{n:1, w:0.035, col:0xffd27a, speed:11, len:0.22, big:true, recoil:0.15, flash:0.14, smoke:true},
-  heavy: {n:2, gap:0.16, w:0.04, col:0xffc87a, speed:10, len:0.24, big:true, recoil:0.12, flash:0.16, smoke:true},
-  mortar:{arc:0.75, dur:0.26, size:0.05, flash:0.08},
-  shell: {arc:0.95, dur:0.32, size:0.065, flash:0.13},
+  rifle: {n:3, gap:0.08, w:0.024, len:0.42, col:0xffe9a0, speed:12, step:true, flash:0.07},
+  smg:   {n:5, gap:0.055, w:0.022, len:0.38, col:0xffe9a0, speed:12, step:true, flash:0.065},
+  mg:    {n:5, gap:0.06, w:0.026, len:0.42, col:0xffd77a, speed:13, flash:0.075},
+  chain: {n:7, gap:0.045, w:0.026, len:0.45, col:0xffc860, speed:14, flash:0.08},
+  flak:  {n:4, gap:0.09, w:0.03, len:0.4, col:0xffb03a, speed:11, puff:true, flash:0.09},
+  sniper:{n:1, w:0.02, col:0xffffff, speed:22, len:0.7, trail:true, flash:0.07},
+  cannon:{n:1, w:0.065, col:0xffc860, speed:9, len:0.34, big:true, recoil:0.16, flash:0.15, smoke:true},
+  heavy: {n:2, gap:0.16, w:0.07, col:0xffb850, speed:8.5, len:0.36, big:true, recoil:0.13, flash:0.17, smoke:true},
+  mortar:{arc:0.75, dur:0.26, size:0.06, flash:0.1},
+  shell: {arc:0.95, dur:0.32, size:0.075, flash:0.13},
   stomp: {melee:true, big:true},
   blade: {melee:true},
 };
@@ -4905,6 +4905,7 @@ function fxGeo(){
   for(const [k,g] of [['cyl',new THREE.CylinderGeometry(1,1,1,5)],['sph',new THREE.SphereGeometry(1,8,6)],['box',new THREE.BoxGeometry(1,1,1)]]){ g.userData.keep=true; FXG[k]=g; }
 }
 fxGeo();
+const glowMat=(color,opacity)=>new THREE.MeshBasicMaterial({color, transparent:true, opacity, blending:THREE.AdditiveBlending, depthWrite:false});
 const fx={
   flashes:[],
   pops:[],
@@ -4981,8 +4982,8 @@ const fx={
       this.muzzle(a,d,w.flash||0.06,w.col);
     }
     if(w.trail){   // a Sniper's shot leaves a thin glowing line for a moment
-      const len=a.distanceTo(b), m=new THREE.Mesh(FXG.cyl, new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.8}));
-      m.scale.set(0.006,len,0.006); m.position.copy(a).add(b).multiplyScalar(0.5);
+      const len=a.distanceTo(b), m=new THREE.Mesh(FXG.cyl, glowMat(0xdff4ff,0.8));
+      m.scale.set(0.011,len,0.011); m.position.copy(a).add(b).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize());
       fxGroup.add(m); this.pops.push({sp:m,t:0,tracer:true,life:0.45,o:0.8});
     }
@@ -4991,14 +4992,14 @@ const fx={
   // one bullet or cannon round flying from a to b; it can start late (d<0) so bursts come out one by one
   round(a,b,d,w,last){
     const len=Math.min(w.len||0.28, a.distanceTo(b)*0.6);
-    const m=new THREE.Mesh(FXG.cyl, new THREE.MeshBasicMaterial({color:w.col, transparent:true, opacity:0.95}));
+    const m=new THREE.Mesh(FXG.cyl, glowMat(w.col,1));
     m.scale.set(w.w,len,w.w); m.visible=false;
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize());
     fxGroup.add(m);
     this.pops.push({sp:m,t:d,bullet:true,a,b,dur:Math.max(0.05,a.distanceTo(b)/(w.speed||14)),w,last});
   },
   muzzle(p,d,size,col){
-    const m=new THREE.Mesh(FXG.sph, new THREE.MeshBasicMaterial({color:col||0xffd27a, transparent:true, opacity:1}));
+    const m=new THREE.Mesh(FXG.sph, glowMat(col||0xffd27a,1));
     m.scale.setScalar(size); m.position.copy(p); m.visible=false; fxGroup.add(m);
     this.pops.push({sp:m,t:d,muz:true,s:size});
   },
@@ -5006,8 +5007,8 @@ const fx={
     if(RM) return;
     n=gfxLow?Math.ceil(n/2):n;
     for(let i=0;i<n;i++){
-      const m=new THREE.Mesh(FXG.box, new THREE.MeshBasicMaterial({color:i%3?col:0xffffff, transparent:true, opacity:1}));
-      const s=big?0.035:0.022; m.scale.setScalar(s); m.position.copy(p); fxGroup.add(m);
+      const m=new THREE.Mesh(FXG.box, glowMat(i%3?col:0xffffff,1));
+      const s=big?0.05:0.032; m.scale.setScalar(s); m.position.copy(p); fxGroup.add(m);
       const an=Math.random()*Math.PI*2, sp=(big?1.6:1.1)*(0.6+Math.random()*0.7);
       this.pops.push({sp:m,t:0,spark:true,v:new THREE.Vector3(Math.cos(an)*sp,0.6+Math.random()*1.4,Math.sin(an)*sp)});
     }
@@ -5105,7 +5106,7 @@ const fx={
       if(p.muz){
         if(p.t<0) continue;
         p.sp.visible=true;
-        const k=p.t/0.09; p.sp.scale.setScalar(p.s*(1+k*1.4)); p.sp.material.opacity=Math.max(0,1-k);
+        const k=p.t/0.11; p.sp.scale.setScalar(p.s*(1+k*1.6)); p.sp.material.opacity=Math.max(0,1-k*k);
         if(k>=1){ fxFree(p.sp); this.pops.splice(i,1); }
         continue;
       }
