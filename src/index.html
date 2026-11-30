@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Gridline Command: Modern Tactics</title>
+<meta name="description" content="Turn-based tactics where you capture every enemy HQ. Seven factions, a campaign and navies. Play solo against the AI, pass-and-play or online with friends.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1d27">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gridline">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+<!-- @include style/*.css -->
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <div id="vignette"></div>
+</div>
+
+<div id="hud">
+  <div class="hud-box hb-turn"><span class="v" id="hudTurn">1</span><span class="k">Turn</span></div>
+  <div class="hud-box hb-stars"><span class="v stars"><span id="hudStars">0</span><small id="hudIncome">+0</small></span><span class="k">Stars</span></div>
+  <div class="hud-box hb-cities"><span class="v" id="hudCities">1</span><span class="k">Cities</span></div>
+  <div class="hud-box hb-timer" id="hudTimerBox" hidden><span class="v" id="hudTimer">0:00</span><span class="k">Time</span></div>
+  <div class="hud-box hb-side"><span class="v" id="hudSide">YOU</span></div>
+</div>
+<button id="powerBtn" class="rb" title="Commander power (P)" aria-label="Commander power" hidden><svg viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></button>
+<button id="armyBtn" class="rb" title="Army overview (O)" aria-label="Army overview"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+<button id="dipBtn" class="rb" title="Diplomacy (Y)" aria-label="Diplomacy"><svg viewBox="0 0 24 24"><path d="M3 11.5 7 8l3.2 1.6L13 8l4 1.5 4 2"/><path d="m7 8 5 5.2c.7.7 1.8.7 2.4 0 .6-.6.6-1.6 0-2.2L12.6 9"/><path d="M3 11.5 9.5 18c.6.6 1.5.6 2.1 0M21 11.5l-4.5 4.6"/></svg><span class="badge" id="dipBadge" hidden>1</span></button>
+<button id="emoteBtn" class="rb" title="Quick message" aria-label="Quick message" hidden><svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-4 4v-4H5z"/></svg></button>
+<div id="emoteBar" hidden></div>
+<div id="dipPanel" hidden><div class="apInner"><div class="apHead"><b>Diplomacy</b><button id="dipClose" aria-label="Close">&#10005;</button></div><div id="dipList"></div></div></div>
+<div id="armyPanel" hidden><div class="apInner"><div class="apHead"><b>Army overview</b><button id="armyClose" aria-label="Close">&#10005;</button></div><div id="armyList"></div></div></div>
+<button id="dangerBtn" class="rb" title="Show danger zones, where enemies in sight can strike next turn (D)" aria-label="Danger zones"><svg viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17v.3"/></svg></button>
+<button id="fitBtn" class="rb" title="Whole map (V)" aria-label="Whole map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button id="menuBtn" class="rb" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+<div id="topRight">
+  <button id="helpBtn" class="rb" title="How to play (H)" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 1.8v.6"/><path d="M12 17.6v.2"/></svg></button>
+  <button id="muteBtn" class="rb" title="Sound on/off (M)" aria-label="Sound on"></button>
+</div>
+<div id="turnBanner">Enemy turn</div>
+<button id="speedBtn" hidden></button>
+<div id="endBar" hidden><span id="endText"></span><button id="endNew">New game</button></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="handoff" hidden><div class="hoBox">
+  <div class="hoK">Pass the device to</div>
+  <h2 id="hoName"></h2>
+  <div id="hoFac"></div>
+  <button id="hoGo" class="bigbtn primary">Start turn<span>your map stays hidden until you tap</span></button>
+</div></div>
+<div id="hoverTip" hidden></div>
+
+<button id="techBtn" class="dock" title="Tech tree (T)"><span class="disc"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2L4.8 18.3A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.7L14 9.2V3"/><path d="M7.2 14.5h9.6"/></svg></span><span class="lb">Tech</span></button>
+<button id="undoBtn" class="dock" title="Undo (U or Ctrl+Z)" hidden><span class="disc"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span><span class="lb">Undo</span></button>
+<button id="nextBtn" class="dock" title="Next ready unit (Tab)"><span class="disc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg><span class="badge" id="hudReady">0</span></span><span class="lb">Next</span></button>
+<button id="endTurn" class="dock" title="End turn (Space)"><span class="disc"><svg viewBox="0 0 24 24"><path d="M5 5.5l7 6.5-7 6.5M12 5.5l7 6.5-7 6.5"/></svg></span><span class="lb">End turn</span></button>
+
+<div id="command">
+  <div id="info">
+    <div class="ihead">
+      <div class="por" id="infoPor"></div>
+      <div class="itxt"><div class="title" id="infoTitle">No selection</div><div class="isub" id="infoSub"></div></div>
+    </div>
+    <div class="chips" id="infoChips"></div>
+    <div class="stat" id="infoBody"></div>
+    <div class="stat" id="forecast"></div>
+    <div id="train"></div>
+  </div>
+</div>
+
+<div id="coach" hidden role="status">
+  <div id="coachText"></div>
+  <div class="crow"><span id="coachStep"></span><button class="skip" id="coachSkip">Skip tutorial</button></div>
+</div>
+
+<div id="rewardBox" hidden role="dialog" aria-labelledby="rwTitle">
+  <div class="rwInner">
+    <span class="rwEyebrow" id="rwEyebrow"></span>
+    <h3 id="rwTitle">Choose a reward</h3>
+    <div class="rwOpts" id="rwOpts"></div>
+  </div>
+</div>
+
+<div id="setup">
+  <div id="setupInner">
+    <div id="homePane">
+      <h1><span class="op">Gridline</span> Command</h1>
+      <div class="tag">Turn-based tactics · capture the enemy HQ</div>
+      <div class="homeBtns">
+        <button id="resumeBtn" class="bigbtn primary" style="display:none">Resume<span>back to the battlefield</span></button>
+        <button id="continueBtn" class="bigbtn primary" style="display:none">Continue game<span id="continueInfo"></span></button>
+        <button id="rejoinBtn" class="bigbtn primary" style="display:none">Rejoin online game<span id="rejoinInfo"></span></button>
+        <button id="hostResumeBtn" class="bigbtn primary" style="display:none">Resume room<span id="hostResumeInfo"></span></button>
+        <button id="quickBtn" class="bigbtn gold">Quick play<span id="quickInfo"></span></button>
+        <button id="campBtn" class="bigbtn">Campaign<span id="campInfo">conquer a region map, one battle at a time</span></button>
+        <div class="homeRow">
+          <button id="customBtn" class="bigbtn">Custom</button>
+          <button id="mpOpenBtn" class="bigbtn">Online</button>
+        </div>
+        <button id="profileBtn" class="bigbtn"><i id="pbBadge" class="rkBadge t1">1</i><div class="pbTxt">Profile<span id="pbInfo">rank and unlocks</span></div></button>
+        <button id="tutBtn" class="bigbtn">How to play<span>a guided first game</span></button>
+      </div>
+      <div class="saveNote loadMsg" role="alert" hidden></div>
+      <div class="saveNote">Games auto-save on this device.</div>
+      <div class="saveNote" id="progLine" hidden></div>
+      <div class="setRow"><button id="speedMenuBtn" class="speedMenu"></button><button id="soundMenuBtn" class="speedMenu"></button><button id="musicMenuBtn" class="speedMenu"></button><button id="sfxMenuBtn" class="speedMenu"></button><button id="gfxMenuBtn" class="speedMenu"></button><button id="followMenuBtn" class="speedMenu"></button><button id="textMenuBtn" class="speedMenu"></button><button id="installBtn" class="speedMenu install" hidden></button></div>
+      <div id="installTip" hidden>On iPhone or iPad, tap the <b>Share</b> button, then <b>Add to Home Screen</b>. Gridline Command opens full-screen from its icon and plays offline.</div>
+    </div>
+    <div id="soloPane" style="display:none">
+    <button class="backBtn" data-back>◂ Back</button>
+    <h3>Custom game</h3>
+    <div class="sec">Choose your faction</div>
+    <div id="factionGrid"></div>
+    <div class="sec">Game mode</div>
+    <div class="optRow" id="modeRow">
+      <button class="opt sel" data-mode="conquest">Conquest<span>capture every enemy HQ</span></button>
+      <button class="opt" data-mode="score">Score attack<span>30 turns · highest score wins</span></button>
+    </div>
+    <div class="sec">Map size</div>
+    <div class="optRow" id="sizeRow">
+      <button class="opt sel" data-size="9">Small<span>9×9 · short games</span></button>
+      <button class="opt" data-size="11">Standard<span>11×11</span></button>
+      <button class="opt" data-size="13">Large<span>13×13</span></button>
+      <button class="opt" data-size="15">Huge<span>15×15</span></button>
+    </div>
+    <div class="sec">Map type</div>
+    <div class="optRow" id="mapRow"></div>
+    <div class="sec">Modifiers <span class="secNote">optional, any combination</span></div>
+    <div class="optRow" id="modRow"></div>
+    <div class="sec">Players on this device</div>
+    <div class="optRow" id="hotRow">
+      <button class="opt sel" data-hot="1">Just me<span>against the computer</span></button>
+      <button class="opt" data-hot="2">2 players<span>pass &amp; play</span></button>
+      <button class="opt" data-hot="3">3 players<span>pass &amp; play</span></button>
+      <button class="opt" data-hot="4">4 players<span>pass &amp; play</span></button>
+    </div>
+    <div class="optRow" id="hotFacs"></div>
+    <div class="saveNote" id="hotNote" style="text-align:left"></div>
+    <div class="sec">Opponents</div>
+    <div class="optRow" id="enRow">
+      <button class="opt sel" data-en="1">1 enemy</button>
+      <button class="opt" data-en="2">2 enemies</button>
+      <button class="opt" data-en="3">3 enemies</button>
+    </div>
+    <div class="sec">Difficulty</div>
+    <div class="optRow" id="diffRow">
+      <button class="opt" data-diff="easy">Easy<span>relaxed rivals</span></button>
+      <button class="opt sel" data-diff="normal">Normal<span>a fair fight</span></button>
+      <button class="opt" data-diff="hard">Hard<span>a tough fight</span></button>
+      <button class="opt" data-diff="brutal">Brutal<span>rivals earn more</span></button>
+      <button class="opt" data-diff="crazy">Crazy<span>rivals outbuild you</span></button>
+    </div>
+    <button id="startBtn" class="bigbtn primary">Begin operation<span>start a new game with these settings</span></button>
+    <div class="saveRow">
+      <button id="exportBtn" class="opt">Export Save<span>download file</span></button>
+      <button id="importBtn" class="opt">Import Save<span>load from file</span></button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div class="saveNote loadMsg" role="alert" hidden></div>
+    </div>
+    <div id="profilePane" style="display:none">
+      <button class="backBtn" data-back>◂ Back</button>
+      <h3>Commander profile</h3>
+      <div id="profileBody"></div>
+    </div>
+    <div id="campPane" style="display:none">
+      <button class="backBtn" data-back>◂ Back</button>
+      <h3>Campaign</h3>
+      <div id="campNew">
+        <p class="campIntro">A random theatre of war split into regions held by you and three rival factions. Each turn you attack a region next to yours and fight a battle for it. Most are won by taking the enemy HQ, but some ask you to hold out, raid villages or face two rivals at once. Win and the region is yours. A rival&rsquo;s capital &#9733; can only be attacked once you hold two regions next to it and it holds none; when it falls, those neighbours surrender and the rest of that faction joins another rival or fights on. Between your battles the rivals fight each other, and sometimes come for you. Hold every region to win; lose your own capital and the campaign is over.</p>
+        <div class="sec">Your faction</div>
+        <div class="optRow" id="campFacRow"></div>
+        <div id="campFacInfo"></div>
+        <div class="sec">Campaign length</div>
+        <div class="optRow" id="campLenRow">
+          <button class="opt" data-n="10">Short<span>10 regions</span></button>
+          <button class="opt sel" data-n="14">Standard<span>14 regions</span></button>
+          <button class="opt" data-n="20">Long<span>20 regions</span></button>
+        </div>
+        <div class="sec">Difficulty</div>
+        <div class="optRow" id="campDiffRow">
+          <button class="opt" data-diff="easy">Easy</button>
+          <button class="opt sel" data-diff="normal">Normal</button>
+          <button class="opt" data-diff="hard">Hard</button>
+          <button class="opt" data-diff="brutal">Brutal</button>
+          <button class="opt" data-diff="crazy">Crazy</button>
+        </div>
+        <div class="sec">Map code <span class="secNote">optional, the same code gives the same map</span></div>
+        <input id="campSeed" maxlength="8" placeholder="random" autocomplete="off" spellcheck="false">
+        <button id="campStart" class="bigbtn primary">Start campaign<span>generate the map</span></button>
+      </div>
+      <div id="campMap" style="display:none">
+        <div id="campStatus"></div>
+        <div id="campCanvasWrap"><canvas id="campCanvas" width="900" height="558" aria-label="Campaign map"></canvas></div>
+        <div id="campLegend"></div>
+        <div id="campCard"></div>
+        <div id="campLog"></div>
+        <div class="campFoot"><span id="campCode"></span><button id="campQuit" class="opt">Abandon campaign</button></div>
+      </div>
+    </div>
+    <div id="mpPane" style="display:none">
+      <button class="backBtn" data-back>◂ Back</button>
+      <h3>Online</h3>
+      <div class="sec">Callsign</div>
+      <input id="mpName" maxlength="14" placeholder="COMMANDER" autocomplete="off" spellcheck="false">
+      <div id="mpEntry">
+        <button id="mpHostBtn" class="opt">Host Operation<span>get a room code</span></button>
+        <div id="mpJoinRow">
+          <input id="mpCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false">
+          <button id="mpJoinBtn" class="opt">Join<span>enter a friend's code</span></button>
+        </div>
+      </div>
+      <div id="mpStatus" class="sec"></div>
+      <div id="mpLobby" style="display:none">
+        <div id="mpCodeBox">ROOM CODE<b id="mpCodeVal">-----</b></div>
+        <div id="mpInvite" style="display:none">
+          <button id="mpCopyBtn" class="opt">Copy invite link<span id="mpInviteUrl"></span></button>
+          <button id="mpShareBtn" class="opt" style="display:none">Share invite<span>send it to a friend</span></button>
+        </div>
+        <div id="mpSlots"></div>
+        <div class="sec">Your faction</div>
+        <div id="mpFactionGrid"></div>
+        <div id="mpHostOpts" style="display:none">
+          <div class="sec">Map size</div>
+          <div class="optRow" id="mpSizeRow">
+            <button class="opt" data-size="9">Small<span>9&times;9</span></button>
+            <button class="opt sel" data-size="11">Standard<span>11&times;11</span></button>
+            <button class="opt" data-size="13">Large<span>13&times;13</span></button>
+            <button class="opt" data-size="15">Huge<span>15&times;15</span></button>
+          </div>
+          <div class="sec">Map type</div>
+          <div class="optRow" id="mpMapRow"></div>
+          <div class="sec">Modifiers</div>
+          <div class="optRow" id="mpModRow"></div>
+          <div class="sec">Turn timer</div>
+          <div class="optRow" id="mpTimerRow">
+            <button class="opt sel" data-timer="0">Off<span>no limit</span></button>
+            <button class="opt" data-timer="60">1 min<span>per turn</span></button>
+            <button class="opt" data-timer="120">2 min<span>per turn</span></button>
+            <button class="opt" data-timer="300">5 min<span>per turn</span></button>
+          </div>
+          <button id="mpStartBtn">Launch Operation</button>
+        </div>
+        <div id="mpWait" style="display:none">Waiting for the host to launch&hellip;</div>
+        <button id="mpLeaveBtn" class="opt">&#10005; Leave lobby</button>
+      </div>
+      <div class="saveNote">Games run peer-to-peer over the internet, and the host's device referees the match.</div>
+    </div>
+  </div>
+</div>
+
+<div id="techPanel">
+  <div id="techInner">
+    <div id="techHead">
+      <h3>Research</h3>
+      <span id="techStars"></span>
+      <button id="techClose" class="rb" title="Close (Esc)" aria-label="Close tech tree"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="techCols"></div>
+    <div id="techLegend"></div>
+    <div id="techDetail"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <h2 id="ovTitle"></h2>
+  <p id="ovBody"></p>
+  <div class="ovBtns"><button id="ovRematch" hidden>Rematch</button><button id="restart">Redeploy</button><button id="ovAlt" hidden></button></div>
+</div>
+
+<div id="netBar" style="display:none"></div>
+
+<script>
+<!-- @include vendor/three.r128.min.js -->
+</script>
+<script>
+<!-- @include vendor/peerjs.min.js -->
+</script>
+<script>
+<!-- @include game/*.js -->
+</script>
+<script>
+/* Last-resort error notice. Errors from outside the game (browser extensions, in-app browsers)
+   arrive as a bare "Script error." with no file or line. They carry nothing useful and the game is
+   unaffected, so they are only logged. Real game errors get a small notice that can be closed,
+   fades on its own, and is shown once per distinct error. */
+(function(){
+  var seen={}, hideT=null;
+  function notice(){
+    var b=document.getElementById('errBar');
+    if(b) return b;
+    b=document.createElement('div');
+    b.id='errBar'; b.setAttribute('role','alert');
+    b.style.cssText='position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:999;'+
+      'width:max-content;max-width:min(560px,calc(100vw - 24px));display:flex;gap:10px;align-items:center;'+
+      'background:#5c2a26;color:#ffd9d4;font:12px/1.45 monospace;padding:8px 8px 8px 14px;'+
+      'border:1px solid #e8625a;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+    var t=document.createElement('span'); t.id='errText'; b.appendChild(t);
+    var x=document.createElement('button');
+    x.textContent='\u2715'; x.setAttribute('aria-label','Dismiss');
+    x.style.cssText='flex:none;background:none;border:1px solid #e8625a;color:#ffd9d4;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit';
+    x.onclick=function(){ b.remove(); };
+    b.appendChild(x);
+    document.body.appendChild(b);
+    return b;
+  }
+  window.addEventListener('error',function(e){
+    try{
+      var msg=e.message||'';
+      if(!e.filename&&!e.lineno&&/^script error\.?$/i.test(msg)){
+        console.warn('Ignored an error raised outside the game (browser extension or in-app browser).');
+        return;
+      }
+      var key=msg+'@'+(e.lineno||0);
+      if(seen[key]) return;
+      seen[key]=1;
+      var b=notice();
+      document.getElementById('errText').textContent='Something went wrong: '+(msg||'unknown error')+
+        (e.lineno?' (line '+e.lineno+')':'')+'. The game is still running. Refresh if it stops responding.';
+      clearTimeout(hideT);
+      hideT=setTimeout(function(){ if(b.parentNode) b.remove(); },9000);
+    }catch(_){}
+  });
+})();
+</script>
+</body>
+</html>

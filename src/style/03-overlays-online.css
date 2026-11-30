@@ -1,0 +1,125 @@
+/* End-of-game overlay and field manual */
+#overlay{position:fixed; inset:0; background:rgba(8,12,10,.88); display:none; backdrop-filter:blur(5px);
+  align-items:center; justify-content:flex-start; flex-direction:column; gap:14px; z-index:50; text-align:center; padding:20px; overflow-y:auto}
+#overlay.show{display:flex}
+#overlay>:first-child{margin-top:auto} #overlay>:last-child{margin-bottom:auto}
+#overlay.manual #ovBody,#overlay:not(.manual) #ovManual{display:none}
+#ovManual{width:100%; max-width:560px; text-align:left}
+#ovManual .mTabs{position:sticky; top:-20px; z-index:1; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:10px 0 12px; margin-bottom:6px; background:rgba(8,12,10,.96)}
+#overlay .mTabs button{font-family:inherit; font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; padding:7px 13px; border-radius:99px;
+  background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--dim)}
+#overlay .mTabs button[aria-selected="true"]{background:rgba(240,179,92,.16); border-color:var(--amber); color:var(--amber)}
+#ovManual .mEnt{color:var(--dim); line-height:1.6; margin:0 0 14px}
+#ovManual .mEnt b{display:block; color:var(--amber)}
+#overlay.manual .ovBtns{position:sticky; bottom:-20px; padding:12px 0 18px; width:100%; background:linear-gradient(rgba(8,12,10,0),rgba(8,12,10,.96) 45%)}
+#overlay h2{font-family:'Saira Condensed',sans-serif; font-size:42px; letter-spacing:.18em; text-transform:uppercase; text-shadow:0 0 36px currentColor}
+#overlay h2.win{color:var(--blue)} #overlay h2.lose{color:var(--red)}
+#overlay p{color:var(--dim); max-width:420px; line-height:1.6}
+.ovBtns{display:flex; flex-wrap:wrap; gap:10px; justify-content:center}
+#overlay #ovAlt{background:var(--panel2); border-color:var(--line); color:var(--text)}
+#overlay button{background:linear-gradient(180deg,#3d73a0,#24496a); border:1px solid var(--blue); color:#eaf4ff; border-radius:12px;
+  font-family:'Saira Condensed',sans-serif; font-size:18px; letter-spacing:.12em; padding:10px 34px; cursor:pointer; text-transform:uppercase}
+
+@media (max-width:520px){
+  .hud-box{min-width:60px; padding:5px 10px 4px}
+  .hud-box .v{font-size:21px}
+  .rb{width:42px; height:42px}
+  /* centre the stats in the space between the menu button and the help and sound buttons */
+  #hud{top:calc(env(safe-area-inset-top,0px) + 12px); left:calc(env(safe-area-inset-left,0px) + 60px);
+    right:calc(env(safe-area-inset-right,0px) + 108px); transform:none; justify-content:center}
+  #setupInner{padding:18px 16px 22px}
+}
+@media (max-width:440px){
+  .hb-side{display:none}
+  #hud{gap:4px}
+  .hud-box{min-width:46px; padding:5px 7px 4px}
+}
+@media (max-width:340px){
+  .hb-cities{display:none}
+  #hud:has(#hudTimerBox:not([hidden])) .hud-box{min-width:40px; padding:5px 5px 4px}
+  #hud:has(#hudTimerBox:not([hidden])) .hud-box .v{font-size:19px}
+}
+/* the online turn timer takes the Cities slot on narrow phones */
+@media (max-width:400px){ #hud:has(#hudTimerBox:not([hidden])) .hb-cities{display:none} }
+@media (min-width:521px) and (max-width:600px){
+  #hud:has(#hudTimerBox:not([hidden])){left:calc(env(safe-area-inset-left,0px) + 64px); right:calc(env(safe-area-inset-right,0px) + 118px); transform:none; justify-content:center}
+  #hud:has(#hudTimerBox:not([hidden])) .hud-box{min-width:56px; padding:6px 9px 5px}
+}
+/* Text size setting. Large and Larger scale the panels that carry most of the reading */
+body.tsz :is(#command>*, .toast, .apInner>*, #techDetail>*, #techLegend, .rwInner>*, .hoBox>*, #overlay>*, #endBar>*,
+  #homePane, #soloPane, #profilePane, #mpPane, #campNew, #campStatus, #campLegend, #campCard, #campLog){zoom:var(--tz)}
+body.tsz .hud-box .k{font-size:12px}
+body.tsxl .hud-box .k{font-size:13px}
+body.tsz .dock .lb{font-size:13.5px}
+body.tsz #turnBanner{font-size:15px}
+body.tsz #speedBtn span{font-size:12px}
+body.tsz #techTree .tn-t{font-size:12.5px}
+body.tsxl #techTree .tn-t{font-size:13.5px}
+body.tsz #techTree .tn-cost{font-size:12px}
+@media (pointer:coarse){
+  #command.mini .abtn{height:40px}
+  .dpBtns button{min-height:40px}
+  .apHead button{width:40px; height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  button,.fcard,.opt,#command{transition:none}
+  #factionGrid,.optRow,.homeBtns,.toast,.toast.out{animation:none}
+  #endTurn.pulse .disc,#techBtn.avail .disc::after,.coach-ping .disc,.abtn.coach-ping .disc{animation:none}
+  .coach-ping .disc,.abtn.coach-ping .disc{box-shadow:0 0 0 3px rgba(244,240,227,.3), inset 0 0 0 2px rgba(244,240,227,.9)}
+  #powerBtn.ready,#turnBanner.show,#turnBanner .tbDots i,#mpJoinBtn.invited{animation:none}
+  #turnBanner .tbDots i{opacity:.7}
+  #techTree .tn.avail:not(.cant) .tn-ring{animation:none; stroke-opacity:.8}
+  #powerBtn.ready{box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.09), 0 0 0 3px rgba(255,255,255,.16)}
+  #endTurn.pulse .disc{box-shadow:0 8px 22px rgba(0,0,0,.5), inset 0 0 0 2px rgba(240,179,92,.9)}
+}
+
+/* Multiplayer */
+#mpName,#mpCode,#campSeed{background:var(--panel2); border:1px solid var(--line); color:var(--text);
+  font-family:'Nunito',system-ui,sans-serif; font-size:13px; letter-spacing:.12em; padding:10px 12px;
+  border-radius:9px; outline:none; text-transform:uppercase}
+#mpName:focus,#mpCode:focus,#campSeed:focus{border-color:var(--amber)}
+#mpName{width:100%; margin-bottom:12px}
+#mpEntry{display:flex; gap:10px; flex-wrap:wrap; align-items:stretch}
+#mpHostBtn{flex:1 1 180px}
+#mpJoinRow{display:flex; gap:8px; flex:1 1 180px}
+#mpCode{width:96px; text-align:center; font-weight:600}
+#mpJoinRow .opt{flex:1}
+#mpStatus{min-height:15px; margin-top:10px}
+#mpCodeBox{font-family:'Saira Condensed',sans-serif; letter-spacing:.18em; font-size:14px; color:var(--dim);
+  border:1px dashed var(--amber); border-radius:10px; padding:10px 14px; text-align:center; margin:12px 0}
+#mpCodeBox b{color:var(--amber); font-size:26px; letter-spacing:.3em; margin-left:10px; vertical-align:-2px}
+#mpInvite{display:flex; gap:8px; flex-wrap:wrap; margin:-4px 0 12px}
+#mpInvite .opt{flex:1 1 140px; min-width:0}
+#mpInvite .opt span{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#mpJoinBtn.invited{border-color:var(--amber); color:var(--amber); animation:etPulse 1.4s ease-in-out infinite}
+#mpSlots{margin-bottom:6px}
+.mpslot{display:flex; align-items:center; gap:10px; padding:8px 12px; margin-bottom:6px;
+  background:var(--panel2); border:1px solid var(--line); border-radius:9px; font-size:12px}
+.mpslot .dot{width:10px; height:10px; border-radius:50%; flex:none; box-shadow:0 0 6px rgba(0,0,0,.4)}
+.mpslot .nm{flex:1; letter-spacing:.06em}
+.mpslot .fk{color:var(--dim); font-size:10.5px}
+.mpslot .tog{color:var(--amber)}
+.mpslot.open{border-style:dashed; color:var(--dim)}
+.mpslot.off{opacity:.45}
+.fcard.taken{opacity:.35; pointer-events:none}
+#mpFactionGrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px}
+#mpStartBtn{margin-top:16px; width:100%; border:1px solid var(--blue); color:#dceeff;
+  font-family:'Saira Condensed',sans-serif; font-size:19px; letter-spacing:.16em; padding:12px 0;
+  cursor:pointer; text-transform:uppercase; border-radius:10px; background:linear-gradient(180deg,#30597b,#224663)}
+#mpStartBtn:hover{background:#31597a}
+#mpWait{margin-top:14px; text-align:center; color:var(--dim); font-size:12px; letter-spacing:.06em}
+#mpLeaveBtn{margin-top:12px; width:100%}
+#emoteBtn{position:fixed; z-index:11; right:calc(env(safe-area-inset-right,0px) + 12px); top:calc(env(safe-area-inset-top,0px) + 312px)}
+#emoteBar{position:fixed; z-index:12; right:calc(env(safe-area-inset-right,0px) + 64px); top:calc(env(safe-area-inset-top,0px) + 306px); display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; max-width:260px}
+#emoteBar button{background:var(--panel2); border:1px solid var(--line); color:#eef3ee; border-radius:99px; padding:7px 12px; font:inherit; font-size:12.5px; cursor:pointer}
+#emoteBar button:disabled{opacity:.4}
+@media (max-height:520px){ #emoteBtn{top:calc(env(safe-area-inset-top,0px) + 162px); right:calc(env(safe-area-inset-right,0px) + 64px)} #emoteBar{top:calc(env(safe-area-inset-top,0px) + 162px); right:calc(env(safe-area-inset-right,0px) + 116px)} }
+.mpslot img.flg,.dpName img.flg{width:22px; height:13px; flex:none; border-radius:2px; box-shadow:0 0 4px rgba(0,0,0,.4)}
+.dpName img.flg{vertical-align:-1px; margin-right:6px}
+.mpslot .rkBadge{margin-left:6px; vertical-align:middle}
+#netBar{position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:80;
+  background:#241a18; border:1px solid var(--red); color:#ffd9d4; padding:9px 14px; border-radius:10px;
+  font-size:12px; display:flex; gap:12px; align-items:center; max-width:92vw}
+#netBar button{background:var(--panel2); border:1px solid var(--red); color:#ffd9d4; padding:5px 10px;
+  border-radius:7px; cursor:pointer; font-family:'Nunito',system-ui,sans-serif; font-size:11px}
+#netBar button:hover{border-color:#ffb0a6}
