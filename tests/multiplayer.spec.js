@@ -43,7 +43,7 @@ test('a guest joins, a move syncs to the host, and both see the turn timer', asy
   await g.ev(() => act({ t: 'endturn' }));
   await h.page.waitForFunction(() => side === 'P');
   expect(await h.ev(() => turn)).toBe(2);
-  expect(await g.ev(() => turn)).toBe(2);
+  await g.page.waitForFunction(() => turn === 2 && side === 'P');   // the host's new turn reaches the guest a moment later
 });
 
 test('quick messages reach every player, with a rate limit', async () => {

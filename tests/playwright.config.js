@@ -1,6 +1,7 @@
 // Playwright settings for the Gridline Command test suite. Run with `npm test` from the repository root.
 // GAME=/path/to/gridline-command.html runs the suite against another copy of the game.
 const { defineConfig } = require('@playwright/test');
+const { GAME_URL } = require('./helpers/where');
 
 module.exports = defineConfig({
   testDir: __dirname,
@@ -19,5 +20,8 @@ module.exports = defineConfig({
     launchOptions: { args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    serviceWorkers: 'block',   // every test starts from the page itself, never a cached copy
   },
+  // the game is opened over HTTP, as on the live site (see tests/tools/serve.js)
+  webServer: { command: 'node tests/tools/serve.js', url: GAME_URL, reuseExistingServer: !process.env.CI, cwd: require('path').join(__dirname, '..') },
 });
