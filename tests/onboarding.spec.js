@@ -123,3 +123,19 @@ test('the first-game rule is off after two finished games, and in Custom', async
   expect(page.errors).toEqual([]);
   await context.close();
 });
+
+test('Quick play starts on a small map, where a one-on-one game is over by turn 25', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 640, height: 480 } });
+  const page = await openGame(context, { render: false });
+  await quickPlay(page, 2);
+  // the stalemate clock starts at turn 16 on a small map: the top score wins after turn 25 unless an HQ falls
+  const clock = () => { mx.ad = null; mx.adN = 99; mx.sd = 0; mx.hq = 0; turn = 15; roundTick(); const r = [mx.sd]; turn = 16; roundTick(); r.push(mx.sd, turnLimit()); return r; };
+  expect(await page.evaluate(() => W)).toBe(9);
+  expect(await page.evaluate(clock)).toEqual([0, 25, 25]);
+  // a standard map keeps the long game: no clock until turn 50
+  await newSolo(page, { size: 11 });
+  expect(await page.evaluate(clock)).toEqual([0, 0, 0]);
+  expect(await page.evaluate(() => { turn = 50; roundTick(); return mx.sd; })).toBe(59);
+  expect(page.errors).toEqual([]);
+  await context.close();
+});

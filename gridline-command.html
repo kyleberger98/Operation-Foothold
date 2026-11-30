@@ -825,8 +825,8 @@ body.tsz #techTree .tn-cost{font-size:12px}
     </div>
     <div class="sec">Map size</div>
     <div class="optRow" id="sizeRow">
-      <button class="opt" data-size="9">Small<span>9×9</span></button>
-      <button class="opt sel" data-size="11">Standard<span>11×11</span></button>
+      <button class="opt sel" data-size="9">Small<span>9×9 · short games</span></button>
+      <button class="opt" data-size="11">Standard<span>11×11</span></button>
       <button class="opt" data-size="13">Large<span>13×13</span></button>
       <button class="opt" data-size="15">Huge<span>15×15</span></button>
     </div>
@@ -1136,7 +1136,7 @@ function aiUsePower(me){
   else if(k==='festival'||k==='airdrop') go=cityCount(me)>=3;
   if(go||(cornered&&mine.length&&(k!=='triage'||hurt>=8))) usePower(me);
 }
-let cfg={size:11, enemies:1, faction:'AEGIS', diff:'normal'};
+let cfg={size:9, enemies:1, faction:'AEGIS', diff:'normal'};   // a new player's Quick play: a small map, one rival
 /* AI difficulty settings
    inc: share of city income the AI collects; start: opening stars; train: units deployed per turn
    techs: techs researched per turn; every: researches only every Nth turn; reserve: stars kept before harvesting
@@ -2131,8 +2131,9 @@ function roundTick(){
       log('sys','Supply drop inbound near the centre next turn.');
     } else mx.adN=turn+3;
   }
-  // a conquest game with no HQ taken for 10 turns late on gets a deadline: the top score wins in 10 turns
-  if(gameMode()==='conquest'&&!mx.sd&&turn>=(W>=15?60:50)&&turn-mx.hq>=10){
+  // a conquest game with no HQ taken for 10 turns late on gets a deadline: the top score wins in 10 turns.
+  // Small maps start the clock at turn 16 (outside the campaign), so a game there is over by turn 25
+  if(gameMode()==='conquest'&&!mx.sd&&turn>=(W>=15?60:W<=9&&!(gcfg||{}).campaign?16:50)&&turn-mx.hq>=10){
     mx.sd=turn+9;
     log('sys','Stalemate: the top score wins after turn '+mx.sd+' unless an HQ falls.');
   }
@@ -5798,7 +5799,7 @@ function importSave(file){
 const CFG_KEY='foothold-cfg';
 try{
   const c=JSON.parse(localStorage.getItem(CFG_KEY)||'null');
-  if(c&&FACTIONS[c.faction]) cfg={size:[9,11,13,15].includes(+c.size)?+c.size:11, enemies:Math.min(3,Math.max(1,+c.enemies||1)), faction:c.faction, diff:DIFFS[c.diff]?c.diff:'normal', mode:c.mode==='score'?'score':'conquest',
+  if(c&&FACTIONS[c.faction]) cfg={size:[9,11,13,15].includes(+c.size)?+c.size:9, enemies:Math.min(3,Math.max(1,+c.enemies||1)), faction:c.faction, diff:DIFFS[c.diff]?c.diff:'normal', mode:c.mode==='score'?'score':'conquest',
     hot:Math.min(4,Math.max(1,+c.hot||1)), hotFac:Array.isArray(c.hotFac)?c.hotFac.filter(f=>FACTIONS[f]).slice(0,3):[]};
 }catch(e){}
 function saveCfg(){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){} }
@@ -7812,7 +7813,7 @@ const MANUAL=[
     ['Surrender','A computer rival that is down to its HQ and hopelessly outgunned gives up instead of dragging out the ending.'],
   ]},
   {id:'modes', name:'Modes', items:[
-    ['Game modes','In Conquest the last faction standing wins. If no HQ has fallen for 10 turns after turn 50 (turn 60 on huge maps), the top score wins in 10 turns unless an HQ falls first. In Score attack, set up under Custom in the menu, you play 30 turns and the highest score wins.'],
+    ['Game modes','In Conquest the last faction standing wins. If no HQ has fallen for 10 turns after turn 50 (turn 60 on huge maps, turn 16 on small maps), the top score wins in 10 turns unless an HQ falls first, so a one-on-one game on a small map is over by turn 25. In Score attack, set up under Custom in the menu, you play 30 turns and the highest score wins.'],
     ['Difficulty','Set it under Custom in the menu. Easy rivals collect 60% of their income, train one unit a turn, research every other turn and are slow to attack. Normal: 80% income, two units a turn. Hard: full income, three units a turn. Brutal: 18% extra income, a richer start, four units a turn. Crazy: 35% extra, an even richer start, training in every city and research twice as fast. From Normal up, a rival with a big empire trains one unit for every two cities it holds, and one with stars to spare trains in every free city. Computer rivals play under the same fog as you: they only chase what they can see or saw in the last two turns, and only fire nuclear missiles at units they can see.'],
     ['Map types','Custom setup offers Classic, Highlands (mountain ridges crossed by a few passes), Woodland (forest groves everywhere, so +50% defense is easy to find), River (a river with a few fords splits the land), Lakes (water splits the land), Inland Sea or Mirrored (both corners get the same land). You start in a random corner, and maps are picked so villages and resources split evenly between HQs.'],
     ['Modifiers','Custom setup or the online host can add No fog, Double income, Early Titans (any city can field one), No powers, Scarce stars (cities pay half income), Fortress world (every city starts with walls), Barren land (no resources outside city borders and no supply drops at the start; airdrops still come) or Turn limit (the top score wins after turn 40). Games with No fog, Double income or Early Titans don\u2019t earn medals.'],
