@@ -29,7 +29,8 @@ Rebuild:
 ```
 python env.py            # writes env.json
 python env.py render     # also renders env_lineup and saves env.blend
-python integrate_env.py ../../gridline-command.html
+python integrate_env.py  # writes env.json into src/game/09-env-models.js
+npm run build            # from the repository root, rebuilds gridline-command.html
 ```
 
 ![lineup](env_lineup.webp)

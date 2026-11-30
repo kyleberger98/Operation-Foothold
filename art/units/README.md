@@ -9,7 +9,7 @@ Low-poly unit models for Gridline Command, built in Blender from a Python script
 | `units.py` | Builds every unit in Blender: the six core units (INF, SNP, TNK, ART, AA, HEL), the seven faction units (AMB, SHK, MRT, DRN, GRD, STK, HOV) and the four ships (PTB, LND, DST, BTL). Exports `units.json` and can render previews. |
 | `units.blend` | The models as a Blender scene, laid out on tiles. Open it in Blender 5.x. |
 | `units.json` | The packed models the game uses. |
-| `integrate.py` | Writes `units.json` into `gridline-command.html`, replacing the unit builders. |
+| `integrate.py` | Writes `units.json` into the game sources (the `UNIT_MODELS` and `UNIT_TOP` lines of `src/game/11-unit-models.js`). |
 
 ## Conventions
 
@@ -25,7 +25,8 @@ You need Blender as a Python module (`bpy`). Python 3.13 needs `bpy` 5.1 or newe
 python3 -m venv .venv && .venv/bin/pip install bpy
 .venv/bin/python art/units/units.py /tmp/units render      # models + Cycles renders + units.blend
 cp /tmp/units/units.json /tmp/units/units.blend art/units/
-python3 art/units/integrate.py gridline-command.html art/units/units.json
+python3 art/units/integrate.py              # updates src/game/11-unit-models.js
+npm run build                                # rebuilds gridline-command.html
 ```
 
 Use `quick` in place of `render` for a fast single-lineup preview. Leave both off to export `units.json` only.

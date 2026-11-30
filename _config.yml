@@ -1,5 +1,7 @@
-# GitHub Pages builds this repository with Jekyll. Keep the test tooling out of the published site.
+# GitHub Pages builds this repository with Jekyll. Keep the game sources, build and test tooling out of the published site.
 exclude:
+  - src
+  - tools
   - node_modules
   - package.json
   - package-lock.json
