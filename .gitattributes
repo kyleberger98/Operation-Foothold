@@ -1,0 +1,5 @@
+# keep sources and the generated game file byte-stable on every OS
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.blend binary
