@@ -138,4 +138,12 @@ test('Quick play starts on a small map, where a one-on-one game is over by turn 
   expect(await page.evaluate(() => { turn = 50; roundTick(); return mx.sd; })).toBe(59);
   expect(page.errors).toEqual([]);
   await context.close();
+  // a new player's first game never ends on the short clock
+  const fresh = await browser.newContext({ viewport: { width: 640, height: 480 } });
+  const first = await openGame(fresh, { render: false });
+  await quickPlay(first, 0);
+  expect(await first.evaluate(() => [W, introOn()])).toEqual([9, true]);
+  expect(await first.evaluate(clock)).toEqual([0, 0, 0]);
+  expect(first.errors).toEqual([]);
+  await fresh.close();
 });

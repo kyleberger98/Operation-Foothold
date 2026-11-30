@@ -2132,8 +2132,8 @@ function roundTick(){
     } else mx.adN=turn+3;
   }
   // a conquest game with no HQ taken for 10 turns late on gets a deadline: the top score wins in 10 turns.
-  // Small maps start the clock at turn 16 (outside the campaign), so a game there is over by turn 25
-  if(gameMode()==='conquest'&&!mx.sd&&turn>=(W>=15?60:W<=9&&!(gcfg||{}).campaign?16:50)&&turn-mx.hq>=10){
+  // Small maps start the clock at turn 16 (outside the campaign and a new player's first games), so a game there is over by turn 25
+  if(gameMode()==='conquest'&&!mx.sd&&turn>=(W>=15?60:W<=9&&!(gcfg||{}).campaign&&!introOn()?16:50)&&turn-mx.hq>=10){
     mx.sd=turn+9;
     log('sys','Stalemate: the top score wins after turn '+mx.sd+' unless an HQ falls.');
   }
