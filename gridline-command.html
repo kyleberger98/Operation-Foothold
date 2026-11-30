@@ -6566,7 +6566,8 @@ function dismissNote(t){ if(!t||t.classList.contains('out')) return; t.classList
 function toast(msg,color,onTap){ const n=noteFrom(msg,color); n.onTap=onTap; return note(n); }
 /* one-time tips shown the first time you meet a mechanic, remembered per device */
 const TIPS_KEY='foothold-tips-seen';
-// one tip on screen at a time, the rest wait their turn; a tip counts as seen once it has been read or timed out
+// one tip on screen at a time, the rest wait their turn; a tip counts as seen once it has been read or timed out.
+// Tips also wait while the coach bubble has something to say, and never sit on the selection card.
 const tipQ=[];
 let tipEl=null, tipAt=0;
 const tipBlocked=()=>$('setup').classList.contains('show')||$('overlay').classList.contains('show');
@@ -6577,15 +6578,34 @@ function tipOnce(k,msg){
   if(tipsSeen()[k]||tipQ.some(q=>q.k===k)||(tipEl&&tipEl.isConnected&&tipEl._k===k)) return;
   tipQ.push({k,msg}); tipNext();
 }
+const tipUp=()=>!!tipEl&&tipEl.isConnected&&!tipEl.classList.contains('out');
+// the selection card's area while it is open, with room for its slide-in
+function cardRect(){
+  if(!document.body.classList.contains('selOpen')) return null;
+  const r=$('command').getBoundingClientRect(); if(!r.height) return null;
+  return {left:r.left-6, right:r.right+6, top:r.top-24, bottom:r.bottom};
+}
+// where the next tip would land on the notice stack
+function tipSpot(){
+  const box=$('toasts'), br=box.getBoundingClientRect(), top=box.children.length?br.bottom+6:br.top;
+  return {left:br.left, right:br.right, top, bottom:top+100};
+}
+// take the tip off screen, unseen, and put it back at the front of the queue
+function tipHold(){
+  const t=tipEl; tipEl=null;
+  if(!t||!t.isConnected) return;
+  tipQ.unshift({k:t._k, msg:t._msg}); t._done=null; clearTimeout(t._t); t.remove();
+}
 function tipNext(){
-  if(tipEl&&tipEl.isConnected&&!tipEl.classList.contains('out')) return;
+  if(tipUp()) return;
   tipEl=null;
-  if(tipBlocked()||performance.now()<tipAt) return;   // coachTick tries again later
+  if(tipBlocked()||performance.now()<tipAt||coach.want) return;   // coachTick tries again later
+  { const c=cardRect(); if(c&&overlaps(c,tipSpot())) return; }
   let q; while((q=tipQ.shift())&&tipsSeen()[q.k]);
   if(!q) return;
   const t=note({icon:'tip', tone:'tip', title:'Tip', text:q.msg, close:true, life:9000});
   if(!t) return;
-  tipEl=t; t._k=q.k;
+  tipEl=t; t._k=q.k; t._msg=q.msg;
   t._done=()=>{ if(!tipBlocked()) markTip(q.k); if(tipEl===t) tipEl=null; tipAt=performance.now()+600; setTimeout(tipNext,600); };
 }
 function toastFromLog(who,msg){
@@ -6597,7 +6617,7 @@ function toastFromLog(who,msg){
 
 /* First-game coach */
 const TUT_KEY='foothold-tutorial-done';
-const coach={on:false, i:0, shown:-1, flags:{}, ping:null};
+const coach={on:false, i:0, shown:-1, flags:{}, ping:null, want:false};
 function tutDone(){ try{ return localStorage.getItem(TUT_KEY)==='1'; }catch(e){ return true; } }
 const myHQ=()=>{ for(let y=0;y<H;y++)for(let x=0;x<W;x++){ const c=tileAt(x,y).city; if(c&&c.capital&&c.owner===MYSIDE) return {x,y}; } return null; };
 const myUnit=()=>units.find(u=>u.owner===MYSIDE&&u.type!=='NUKE');
@@ -6808,15 +6828,19 @@ function coachTick(){
   const live=map&&!gameOver&&side===MYSIDE&&!$('setup').classList.contains('show')&&!$('overlay').classList.contains('show');
   const gate=live&&hintGate();
   railSync(!!gate);
-  if(tipQ.length&&!tipEl) tipNext();
-  if(!live){ coachHide(b); return; }
+  if(tipUp()){ const c=cardRect(); if(c&&overlaps(c,tipEl.getBoundingClientRect())) tipHold(); }   // a card opened under the tip: it waits
+  if(!live){ coach.want=false; coachHide(b); if(tipQ.length&&!tipEl) tipNext(); return; }
   let step=null, wait=false;
   if(coach.on){ wait=coachCheck()==='wait'; if(coach.on&&!wait) step=TUT[coach.i]; }
   let h=null;
-  if(!step&&gate){
+  if(!step&&gate&&!tipUp()){   // a hint waits for the tip on screen
     h=hintPick();
     if(h&&coach.hShown!==h){ coach.hShown=h; $('coachText').innerHTML=h.text; $('coachStep').textContent='Tip'; $('coachSkip').textContent='Got it'; }
   }
+  // one at a time: while the bubble has something to say, tips wait, and a tutorial step sends a tip on screen back to the queue
+  coach.want=!!(step||h);
+  if(step&&tipUp()) tipHold();
+  if(tipQ.length&&!tipEl) tipNext();
   if(!step&&!h){ coachHide(b); return; }
   if(step&&coach.hShown){ coach.hShown=null; coach.shown=-1; coachCheck(); }   // put the tutorial text back
   // stay out of the way of panels and dialogs, except on the tech step
@@ -6869,6 +6893,22 @@ function coachTick(){
     if(overlaps(tr,{left, right:left+bw, top, bottom:top+bh})){
       if(tr.bottom+8+bh<=innerHeight-10){ top=tr.bottom+8; place='free'; clearRail(); }
       else { coachHide(b); return; }
+    }
+  }
+  // never over the selection card: sit above it or beside it, or wait until it closes
+  const cr=cardRect(), box=()=>({left, right:left+bw, top, bottom:top+bh});
+  if(cr&&overlaps(cr,box())){
+    const inCard=!!a.el&&$('command').contains(a.el), tr=tb.children.length?tb.getBoundingClientRect():null;
+    const clear=()=>!overlaps(cr,box())&&!(tr&&overlaps(tr,box()));
+    top=cr.top-bh-8; place=inCard?'above':'free';
+    if(top<10||!clear()){
+      let rl=railLeft(); for(const id of RAIL_IDS){ const e=$(id); if(!e.hidden&&e.getClientRects().length) rl=Math.min(rl, e.getBoundingClientRect().left); }
+      const room=rl-cr.right-22;   // beside the card, short of the right-hand buttons
+      if(room>=180){
+        if(room<bw){ b.style.width=room+'px'; bw=b.offsetWidth; bh=b.offsetHeight; }
+        left=cr.right+8; top=Math.min(innerHeight-bh-10, Math.max(10, py-bh/2)); place='free';
+      }
+      if(top<10||!clear()){ coachHide(b); return; }
     }
   }
   b.style.left=left+'px';

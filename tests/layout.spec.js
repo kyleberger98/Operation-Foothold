@@ -86,3 +86,70 @@ test('phone layout at 360x740 has no overlaps', async ({ browser }) => {
   expect(page.errors).toEqual([]);
   await context.close();
 });
+
+// Tips and coach bubbles: only one on screen at a time, and never over the selection card.
+// Runs in the page: records anything that breaks either rule for more than two frames in a row (the board draws at 30 fps
+// on Low graphics, so a tap can leave the bubble one frame behind the card).
+const WATCH = () => {
+  const bad = window.__popBad = [];
+  const ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  let run = 0;
+  const tick = () => {
+    const tips = [...document.querySelectorAll('#toasts .toast.tone-tip:not(.out)')];
+    const c = $('coach'), pops = [...tips, ...(c.hidden ? [] : [c])], now = [];
+    if (pops.length > 1) now.push('turn ' + turn + ': ' + pops.length + ' pop-ups at once');
+    if (document.body.classList.contains('selOpen')) {
+      const card = $('command').getBoundingClientRect();
+      for (const p of pops) if (ov(card, p.getBoundingClientRect())) now.push('turn ' + turn + ', step ' + coach.i + ': ' + (p === c ? 'coach' : 'tip') + ' over the card');
+    }
+    run = now.length ? run + 1 : 0;
+    if (run === 3) bad.push(...now);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+};
+const VIEWS = { phone: PHONE, landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, desktop: { viewport: { width: 1280, height: 800 } } };
+for (const [vname, view] of Object.entries(VIEWS)) {
+  test('one tip or coach bubble at a time, never over the selection card (' + vname + ')', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext(view);
+    const page = await openGame(context, { gfx: 'low' });
+    const visible = () => page.evaluate(() => ({ tip: !!document.querySelector('#toasts .toast.tone-tip:not(.out)'), coach: !$('coach').hidden }));
+    // a returning player still in the hint games (2 played): the diplomacy hint is due at once, with two tips queued behind it
+    await page.evaluate(() => {
+      localStorage.setItem('foothold-progress', JSON.stringify({ played: 2 }));
+      aiSpeed = 0; cfg = { size: 9, enemies: 1, faction: 'AEGIS', diff: 'normal', map: 'classic', mods: ['nofog'] };
+      $('setup').classList.remove('show'); newGame(); gen++;
+    });
+    await page.evaluate(WATCH);
+    await page.evaluate(() => { tipOnce('testA', 'First test tip.'); tipOnce('testB', 'Second test tip.'); });
+    // dismiss whatever is up until both tips and the hint have each had their turn
+    const seen = { tip: 0, coach: 0 };
+    for (let i = 0; i < 6 && (seen.tip < 2 || !seen.coach); i++) {
+      await page.waitForFunction(() => !!document.querySelector('#toasts .toast.tone-tip:not(.out)') || !$('coach').hidden, null, { timeout: 8000 });
+      const v = await visible();
+      if (v.coach) seen.coach++; else seen.tip++;
+      await page.evaluate(c => { const b = c ? $('coachSkip') : document.querySelector('#toasts .toast.tone-tip:not(.out) .tx'); if (b) b.click(); }, v.coach);
+      await page.waitForTimeout(400);
+    }
+    expect(seen).toEqual({ tip: 2, coach: 1 });
+    // a tip queued while the HQ card is open never lands on the card
+    await page.evaluate(() => { const h = __t.hq(MYSIDE); sel = { kind: 'city', x: h.x, y: h.y }; refresh(); tipOnce('testC', 'A third test tip, long enough to wrap onto a second line on a phone screen.'); });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { sel = null; refresh(); });
+    await page.waitForFunction(() => !!document.querySelector('#toasts .toast.tone-tip:not(.out)'), null, { timeout: 8000 });
+    // the guided game's Train step points into the open HQ card, and its bubble still stays off the card
+    await page.evaluate(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); tipEl = null; launchTutorial(); });
+    await page.waitForFunction(() => map && coach.on && !$('coach').hidden);
+    await page.evaluate(() => { const u = units.find(q => q.owner === MYSIDE); sel = { kind: 'unit', id: u.id }; refresh(); });
+    await page.waitForFunction(() => coach.i >= 1);
+    await page.evaluate(() => { const u = units.find(q => q.owner === MYSIDE), [x, y] = [...reachable(u).keys()][0].split(',').map(Number); act({ t: 'move', uid: u.id, x, y }); sel = null; refresh(); });
+    await page.waitForFunction(() => coach.i >= 2);
+    await page.evaluate(() => { stars[MYSIDE] = 20; const h = myHQ(); sel = { kind: 'city', x: h.x, y: h.y }; refresh(); });
+    await page.waitForFunction(() => coach.i === 3 && !$('coach').hidden, null, { timeout: 8000 });
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => window.__popBad.slice(0, 5))).toEqual([]);
+    expect(page.errors).toEqual([]);
+    await context.close();
+  });
+}
