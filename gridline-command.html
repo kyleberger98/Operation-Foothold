@@ -1177,6 +1177,11 @@ let gcfg=null, blockedHint=false, lastNuke={}, nukeWarned={}, mapReveals=[];   /
 const mx0=()=>({ad:null, adN:10, hq:0, sd:0, tu:0});
 let mx=mx0();
 const diff=()=>DIFFS[(gcfg||cfg).diff]||DIFFS.normal;
+/* A new player's first Quick play games (until INTRO_GAMES games are finished) leave things out: no airdrops, no diplomacy
+   (every rival is simply at war), and the commander power button only shows up on turn INTRO_POWER_TURN. Set at launch. */
+const INTRO_GAMES=2, INTRO_POWER_TURN=4;
+let introNext=false;
+const introOn=()=>!!(gcfg&&gcfg.intro);
 const isAI=s=>s!==P && !HOT.includes(s) && !(NET.on&&NET.isHuman(s));
 /* Diplomacy
    Every pair of factions is at war unless they ally or sign a peace that lasts PEACE_TURNS and can be renewed.
@@ -2116,7 +2121,7 @@ function dropTick(s){
 }
 /* once per round, on the host: airdrop announcements and the stalemate countdown */
 function roundTick(){
-  if(!mx.ad&&turn>=mx.adN-1){
+  if(!mx.ad&&turn>=mx.adN-1&&!introOn()){
     const q=dropSpot(), live=turnOrder.filter(o=>alive[o]);
     if(q){
       mx.ad={x:q.x,y:q.y,at:turn+1,s:live[rnd(live.length)]};
@@ -2718,6 +2723,7 @@ function setRel(a,b,st){
 /* why a pair can't sign something right now ('' = allowed) */
 function dipBlock(a,b,kind){
   if(!alive[a]||!alive[b]||a===b) return 'not possible';
+  if(introOn()) return 'not in this game';
   if((((gcfg||{}).campaign||{}).obj||{}).k==='two'&&[a,b].includes(P)&&[a,b].includes(enemySides[0])) return 'not in this battle';
   const r=relOf(a,b);
   if(kind==='peace'){
@@ -2905,7 +2911,7 @@ function aiTreachery(me){
 /* the computer's own diplomacy. It makes at most one move a turn and contacts the same side at most once every 4 turns.
    It only reaches out for peace with a side it is actually fighting. */
 function aiDiplomacy(me){
-  if(turn<3) return;
+  if(turn<3||introOn()) return;
   if(!dip.warn) dip.warn={};
   if(aiTreachery(me)) return;
   const others=turnOrder.filter(o=>alive[o]&&o!==me).sort(()=>Math.random()-0.5);
@@ -5704,7 +5710,7 @@ function restoreGame(data, net){
     if(!net) NET.leave();
     pendingAtk=null;
     cfg={...data.cfg}; gcfg={...data.cfg};
-    delete cfg.campaign; delete cfg.enemyFacs;   // the menu's settings never inherit a campaign battle
+    delete cfg.campaign; delete cfg.enemyFacs; delete cfg.intro;   // the menu's settings never inherit a campaign battle or a first game
     setBoardSize(data.W);
     enemySides=[...data.enemySides];
     turnOrder=[P,...enemySides];
@@ -6384,12 +6390,13 @@ function confirmAbandon(btn){
   sfx.denied();
   return false;
 }
-function launchSolo(withTutorial, keepCfg){
+function launchSolo(withTutorial, keepCfg, quick){
   $('setup').classList.remove('show');
   sfx.capture();
   NET.leave();
   if(!keepCfg) saveCfg();
-  newGame();
+  introNext=!!quick&&!((cfg.hot||1)>1)&&(loadProg().played||0)<INTRO_GAMES;   // Quick play only, not Custom
+  newGame(); introNext=false;
   if(withTutorial||!tutDone()){ tutStart(); seedTutorialVillage(); } else tutStop();
 }
 $('continueBtn').onclick=()=>{
@@ -6399,14 +6406,14 @@ $('continueBtn').onclick=()=>{
   }catch(e){ log('sys','Save could not be loaded.'); }
 };
 $('resumeBtn').onclick=()=>{ disarm(); $('setup').classList.remove('show'); sfx.select(); };
-function launchTutorial(){
+function launchTutorial(quick){
   const keep={...cfg};
   cfg.size=9; cfg.enemies=1; cfg.diff='easy'; cfg.hot=1; cfg.mode='conquest'; cfg.map='classic'; cfg.mods=[];   // guided game on a small map with one easy rival
-  tutNear=true; launchSolo(true,true); tutNear=false;
+  tutNear=true; launchSolo(true,true,quick); tutNear=false;
   cfg=keep;
 }
-$('quickBtn').onclick=()=>{ if(!confirmAbandon($('quickBtn'))) return; if(tutDone()) launchSolo(false); else launchTutorial(); };
-$('tutBtn').onclick=()=>{ if(confirmAbandon($('tutBtn'))) launchTutorial(); };
+$('quickBtn').onclick=()=>{ if(!confirmAbandon($('quickBtn'))) return; if(tutDone()) launchSolo(false,false,true); else launchTutorial(true); };
+$('tutBtn').onclick=()=>{ if(confirmAbandon($('tutBtn'))) launchTutorial(true); };
 $('customBtn').onclick=()=>{ disarm(); setupView('solo'); sfx.select(); };
 $('campBtn').onclick=()=>{ disarm(); setupView('camp'); sfx.select(); };
 $('profileBtn').onclick=()=>{ disarm(); setupView('profile'); sfx.select(); };
@@ -7483,11 +7490,11 @@ function renderDip(){
   help.textContent='Peace lasts '+PEACE_TURNS+' turns. While it holds there are no attacks or captures between you, and neither side may enter the other\u2019s territory. Allies also share sight, can pass through each other\u2019s units and win together. Declaring war before a peace runs out breaks a treaty, and every faction remembers.';
   L.appendChild(help);
 }
-function openDip(){ if(!map) return; dipArm=null; renderDip(); $('dipPanel').hidden=false; }
+function openDip(){ if(!map||introOn()) return; dipArm=null; renderDip(); $('dipPanel').hidden=false; }
 function syncDipBadge(){
   const n=map?dip.offers.filter(o=>o.to===MYSIDE&&alive[o.from]).length:0, b=$('dipBadge');
   if(b){ b.hidden=!n; b.textContent=n; }
-  $('dipBtn').hidden=!map||turnOrder.length<2;
+  $('dipBtn').hidden=!map||turnOrder.length<2||introOn();
   if(!$('dipPanel').hidden) renderDip();
 }
 $('dipBtn').onclick=openDip;
@@ -7502,10 +7509,10 @@ $('hoGo').onclick=()=>{
   if(noticesDue){ noticesDue=false; if(side===MYSIDE&&!gameOver) myTurnNotices(); }
   refresh();
 };
-$('powerBtn').onclick=()=>{ sel=(sel&&sel.kind==='power')?null:{kind:'power'}; sfx.select(); refresh(); };
+$('powerBtn').onclick=()=>{ if($('powerBtn').hidden) return; sel=(sel&&sel.kind==='power')?null:{kind:'power'}; sfx.select(); refresh(); };
 function syncPower(){
   const b=$('powerBtn'), f=playerMeta[MYSIDE]&&meta(MYSIDE).faction;
-  b.hidden=!(f&&f.power)||mod('nopower')||gameOver||!alive[MYSIDE];
+  b.hidden=!(f&&f.power)||mod('nopower')||gameOver||!alive[MYSIDE]||(introOn()&&turn<INTRO_POWER_TURN&&pw.used[MYSIDE]==null);
   if(b.hidden) return;
   const ready=pw.used[MYSIDE]==null;
   b.classList.toggle('ready', ready&&side===MYSIDE);
@@ -7773,7 +7780,7 @@ const MANUAL=[
     ['Recon','Tap any rival unit or city to inspect it. You see its stats or income, and for a unit the red zone shows where it can reach next turn. Your own units dim once they\u2019ve acted.'],
     ['Buttons','On the right: Map shows the whole board, Danger shades where enemies can strike, the lightning button is your commander power, Army lists your units and cities, and the handshake opens Diplomacy.'],
     ['Undo','In single player you can step back through this turn\u2019s moves, training, harvests and holds. Attacks, captures, supply drops, research and ending the turn are final, and so is a move, training, reward or landing that reveals new ground.'],
-    ['Tutorial','Replay the guided first game any time from How to play in the menu.'],
+    ['Tutorial','Replay the guided first game any time from How to play in the menu. Your first two Quick play games keep things simple: no airdrops, no diplomacy (every rival is at war with you), and the commander power button appears on turn 4.'],
   ]},
   {id:'cities', name:'Cities', items:[
     ['Stars','Every city pays stars \u2605 at the start of your turn, and bigger cities pay more. Spend them on units, buildings, harvests and tech.'],
@@ -8816,7 +8823,8 @@ function newGame(){
   fitSaved=null; camDistGoal=null; camPhiGoal=null; cam.phi=0.96; $('fitBtn').classList.remove('on');
   $('turnBanner').classList.remove('show');
   pw=pw0();
-  gcfg={...cfg}; blockedHint=false; lastNuke={}; nukeWarned={}; mapReveals=[]; seenBy={}; aiKnow={}; sentry.clear(); mx=mx0();
+  gcfg={...cfg}; delete gcfg.intro; if(introNext) gcfg.intro=1;
+  blockedHint=false; lastNuke={}; nukeWarned={}; mapReveals=[]; seenBy={}; aiKnow={}; sentry.clear(); mx=mx0();
   for(const k in aiSupportT) delete aiSupportT[k];
   for(const k in aiShipT) delete aiShipT[k];
   undoStack.length=0;

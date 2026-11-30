@@ -9,8 +9,11 @@ test('first Quick play starts the guided tutorial, which advances and can be ski
   await page.evaluate(() => { aiSpeed = 0; });
   await page.click('#quickBtn');
   await page.waitForFunction(() => map && coach.on && !$('coach').hidden);
-  const first = await page.evaluate(() => ({ i: coach.i, step: $('coachStep').textContent, text: $('coachText').textContent, enemies: enemySides.length }));
+  const first = await page.evaluate(() => ({ i: coach.i, step: $('coachStep').textContent, text: $('coachText').textContent, enemies: enemySides.length, intro: introOn(), dip: !$('dipBtn').hidden }));
   expect(first.i).toBe(0);
+  // it is a first game: no diplomacy yet
+  expect(first.intro).toBe(true);
+  expect(first.dip).toBe(false);
   expect(first.text.length).toBeGreaterThan(10);
   expect(first.enemies).toBe(1);
   // do what the first step asks: select your unit
@@ -57,4 +60,66 @@ test('the Field Manual opens, every tab has entries, and Escape closes it', asyn
   // H opens it from the board too
   await game.keyboard.press('h');
   await expect(game.locator('#overlay')).toHaveClass(/manual/);
+});
+
+// Until a player has finished two games, Quick play leaves out airdrops and diplomacy and brings in the commander power on turn 4.
+async function quickPlay(page, played) {
+  await page.evaluate(n => { localStorage.setItem('foothold-progress', JSON.stringify({ played: n, xp: n * 100 })); aiSpeed = 0; }, played);
+  await page.click('#quickBtn');
+  await page.waitForFunction(() => map && side === MYSIDE && !gameOver);
+}
+// what the first-game rule changes, read from the running game; mood and contact are forced so a rival would make an offer
+const FIRST_GAME = () => {
+  const A = enemySides[0], r = { intro: introOn(), dip: !$('dipBtn').hidden, power: !$('powerBtn').hidden, block: dipBlock(MYSIDE, A, 'peace') };
+  openDip(); r.dipOpen = !$('dipPanel').hidden; $('dipPanel').hidden = true;
+  const mood = aiMood, contact = inContact;
+  aiMood = () => ({ score: 9 }); inContact = () => true;
+  turn = 10; aiDiplomacy(A); r.offers = dip.offers.length;
+  aiMood = mood; inContact = contact;
+  turn = 12; mx.adN = 10; mx.ad = null; roundTick(); r.airdrop = !!mx.ad;
+  mx.ad = null; turn = 3; refresh(); r.power3 = !$('powerBtn').hidden;
+  turn = 4; refresh(); r.power4 = !$('powerBtn').hidden;
+  return r;
+};
+
+test('a new player’s first Quick play games have no airdrops or diplomacy, and the power button arrives on turn 4', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 640, height: 480 } });
+  const page = await openGame(context, { render: false });
+  await quickPlay(page, 0);
+  expect(await page.evaluate(() => ({ intro: introOn(), dip: !$('dipBtn').hidden, power: !$('powerBtn').hidden })))
+    .toEqual({ intro: true, dip: false, power: false });
+  const r = await page.evaluate(FIRST_GAME);
+  expect(r).toEqual({ intro: true, dip: false, power: false, block: 'not in this game', dipOpen: false, offers: 0, airdrop: false, power3: false, power4: true });
+  // a save keeps the rule, and the menu's settings do not pick it up
+  const kept = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') || null; return { cfg: !!cfg.intro, saved: d ? !!(d.cfg && d.cfg.intro) : null }; });
+  expect(kept.cfg).toBe(false);
+  if (kept.saved !== null) expect(kept.saved).toBe(true);
+  expect(page.errors).toEqual([]);
+  await context.close();
+});
+
+test('the first-game rule is off after two finished games, and in Custom', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 640, height: 480 } });
+  const page = await openGame(context, { render: false });
+  await quickPlay(page, 2);
+  const r = await page.evaluate(FIRST_GAME);
+  expect(r.intro).toBe(false);
+  expect(r.dip).toBe(true);
+  expect(r.power).toBe(true);
+  expect(r.block).toBe('');
+  expect(r.dipOpen).toBe(true);
+  expect(r.offers).toBe(1);
+  expect(r.airdrop).toBe(true);
+  // Custom with no games played: everything as normal
+  await page.evaluate(() => { localStorage.setItem('foothold-progress', '{}'); gameOver = true; showSetup(); });
+  await page.click('#customBtn');
+  await page.click('#startBtn');
+  await page.waitForFunction(() => map && side === MYSIDE && !gameOver);
+  const c = await page.evaluate(FIRST_GAME);
+  expect(c.intro).toBe(false);
+  expect(c.dip).toBe(true);
+  expect(c.offers).toBe(1);
+  expect(c.airdrop).toBe(true);
+  expect(page.errors).toEqual([]);
+  await context.close();
 });
