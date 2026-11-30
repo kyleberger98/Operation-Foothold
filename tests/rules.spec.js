@@ -85,47 +85,6 @@ test.describe('combat', () => {
   });
 });
 
-test('Titans: one per city of the Titan level, never past the cap', async ({ game }) => {
-  await newSolo(game, { mods: ['nofog'] });
-  const r = await game.evaluate(() => {
-    const me = MYSIDE, L = titanLevel(), out = { L };
-    const all = __t.cities();
-    const mine = all.filter(q => q.c.owner === me), rest = all.filter(q => q.c.owner !== me && !q.c.capital);
-    const [A, B, C] = mine.concat(rest);
-    for (const q of [A, B, C]) { q.c.owner = me; q.c.rw = []; units = units.filter(u => !(u.x === q.x && u.y === q.y)); }
-    // every other city of mine stays below the Titan level
-    for (const q of __t.cities(me)) if (q !== A && q !== B) q.c.level = Math.min(q.c.level, L - 1);
-    A.c.level = L; B.c.level = L; C.c.level = L - 1;
-    stars[me] = 500; refresh();
-    out.cap = titanCap(me);
-    out.lowCity = canFieldTitan(me, C.c);
-    act({ t: 'train', k: 'TTN', x: C.x, y: C.y }); out.afterLow = titanCount(me);
-    act({ t: 'train', k: 'TTN', x: A.x, y: A.y }); act({ t: 'train', k: 'TTN', x: B.x, y: B.y });
-    out.afterTwo = titanCount(me);
-    // clear city A and try again: the cap is reached
-    const t = units.find(u => u.owner === me && u.type === 'TTN' && u.x === A.x && u.y === A.y);
-    t.x = -99; t.y = -99;   // off the board but still counted
-    units = units.filter(u => u === t || !(u.x === A.x && u.y === A.y));
-    out.canMore = canFieldTitan(me, A.c);
-    const st = stars[me]; act({ t: 'train', k: 'TTN', x: A.x, y: A.y });
-    out.afterExtra = titanCount(me); out.paidForExtra = st - stars[me];
-    // lose one and the city can train again
-    units = units.filter(u => u !== t);
-    out.canAfterLoss = canFieldTitan(me, A.c);
-    act({ t: 'train', k: 'TTN', x: A.x, y: A.y }); out.afterRetrain = titanCount(me);
-    return out;
-  });
-  expect(r.cap).toBe(2);
-  expect(r.lowCity).toBe(false);
-  expect(r.afterLow).toBe(0);
-  expect(r.afterTwo).toBe(2);
-  expect(r.canMore).toBe(false);
-  expect(r.afterExtra).toBe(2);
-  expect(r.paidForExtra).toBe(0);
-  expect(r.canAfterLoss).toBe(true);
-  expect(r.afterRetrain).toBe(2);
-});
-
 test('tribute demands have a cooldown', async ({ game }) => {
   await newSolo(game, { mods: ['nofog'] });
   const r = await game.evaluate(() => {
@@ -151,43 +110,6 @@ test('tribute demands have a cooldown', async ({ game }) => {
   expect(r.buttons.every(b => b.off), 'Demand is disabled during the cooldown').toBe(true);
   expect(r.wait2).toBe(0);
   expect(r.later[2], 'after the cooldown a new demand goes through').toBe(r.turn);
-});
-
-test('a nuclear missile needs a confirming second click', async ({ game }) => {
-  await newSolo(game, { mods: ['nofog'] });
-  const r = await game.evaluate(() => {
-    const me = MYSIDE, hq = __t.hq(me), out = {};
-    units = units.filter(u => u.owner !== me);
-    tech[me].add('NUKE');
-    const n = __t.put(me, 'NUKE', hq.x, hq.y);
-    // two open tiles in range, away from the HQ
-    const spots = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const d = cheb(n, { x, y });
-      if (d >= 3 && d <= uRange(n) && !tileAt(x, y).city && tileAt(x, y).terrain !== 'water' && !unitAt(x, y)) spots.push({ x, y });
-    }
-    const [a, b] = spots;
-    const foe = __t.put(enemySides[0], 'INF', a.x, a.y);
-    const live = () => units.includes(n) && !n.attacked;
-    sel = { kind: 'unit', id: n.id }; refresh();
-    onTileClick(a.x, a.y);
-    out.afterAim = { live: live(), pending: !!pendingAtk, fc: $('forecast').textContent, foeHp: foe.hp };
-    onTileClick(b.x, b.y);   // aiming elsewhere moves the aim, it does not fire
-    out.afterReaim = { live: live(), pending: pendingAtk && [pendingAtk.tx, pendingAtk.ty], b: [b.x, b.y] };
-    if (typeof quickOrder === 'function') { sel = { kind: 'unit', id: n.id }; pendingAtk = null; quickOrder(a.x, a.y); out.rightClickOnce = live(); }
-    sel = { kind: 'unit', id: n.id }; pendingAtk = null; refresh();
-    onTileClick(a.x, a.y); onTileClick(a.x, a.y);
-    out.afterConfirm = { live: live(), foe: units.includes(foe) && foe.hp === foe.maxHp ? 'untouched' : 'hit' };
-    return out;
-  });
-  expect(r.afterAim.live).toBe(true);
-  expect(r.afterAim.pending).toBe(true);
-  expect(r.afterAim.fc).toMatch(/again to launch/i);
-  expect(r.afterReaim.live).toBe(true);
-  expect(r.afterReaim.pending).toEqual(r.afterReaim.b);
-  if (r.rightClickOnce !== undefined) expect(r.rightClickOnce, 'one right click does not launch').toBe(true);
-  expect(r.afterConfirm.live).toBe(false);
-  expect(r.afterConfirm.foe).toBe('hit');
 });
 
 test.describe('undo', () => {

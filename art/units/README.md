@@ -1,12 +1,12 @@
 # Unit models
 
-![The original eight units in Aegis colours](lineup.webp)
+![An older render of the core units in Aegis colours. It still shows the Titan and the missile launcher, which have since been removed from the game.](lineup.webp)
 
 Low-poly unit models for Gridline Command, built in Blender from a Python script.
 
 | File | What it is |
 |---|---|
-| `units.py` | Builds every unit in Blender: the eight core units (INF, SNP, TNK, ART, AA, HEL, NUKE, TTN), the seven faction units (AMB, SHK, MRT, DRN, GRD, STK, HOV) and the four ships (PTB, LND, DST, BTL). Exports `units.json` and can render previews. |
+| `units.py` | Builds every unit in Blender: the six core units (INF, SNP, TNK, ART, AA, HEL), the seven faction units (AMB, SHK, MRT, DRN, GRD, STK, HOV) and the four ships (PTB, LND, DST, BTL). Exports `units.json` and can render previews. |
 | `units.blend` | The models as a Blender scene, laid out on tiles. Open it in Blender 5.x. |
 | `units.json` | The packed models the game uses. |
 | `integrate.py` | Writes `units.json` into `gridline-command.html`, replacing the unit builders. |
