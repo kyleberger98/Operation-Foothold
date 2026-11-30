@@ -1,6 +1,6 @@
 # Gridline Command
 
-A turn-based tactics game for the browser where you capture every enemy HQ. Low-poly 3D, seven factions, a 24-tech research tree, solo games against the AI and live online matches for up to four players.
+A turn-based tactics game for the browser where you capture every enemy HQ. Low-poly 3D, seven factions, a 23-tech research tree, solo games against the AI and live online matches for up to four players.
 
 **Play:** https://kyleberger98.github.io/Operation-Foothold/
 
@@ -10,9 +10,8 @@ The whole game is one file, `gridline-command.html`. It also runs offline if you
 
 - **Seven factions**, each with its own perk and a once-per-game commander power.
 - **Zone of control:** a land unit that moves next to an enemy it can see must stop there, so a line of troops can screen the units behind it. Aircraft ignore it, and ships only stop next to enemy ships.
-- **Titans** are super units that only cities of level 4 or higher can field, one per city. Each blow also hits the enemies next to the target, and a level-5 city can become a Titan foundry that trains them cheaper.
 - Coastal cities build a **navy** of Patrol Boats, Landing Craft, Destroyers and Battleships. Landing Craft ferry land units across water.
-- Seven **map types** (Classic, Highlands with mountain ridges and passes, Woodland with forest groves, River, Lakes, Inland Sea and Mirrored) and eight optional **modifiers** (No fog, Double income, Early Titans, No powers, Scarce stars, Fortress world, Barren land and Turn limit, which ends the game on score after 40 turns). Players start in a random corner, and skirmish maps are chosen so villages and resources split evenly between HQs.
+- Seven **map types** (Classic, Highlands with mountain ridges and passes, Woodland with forest groves, River, Lakes, Inland Sea and Mirrored) and seven optional **modifiers** (No fog, Double income, No powers, Scarce stars, Fortress world, Barren land and Turn limit, which ends the game on score after 40 turns). Players start in a random corner, and skirmish maps are chosen so villages and resources split evenly between HQs.
 - Contested **airdrops** land near the middle of the map from turn 10.
 - A **campaign** where you conquer a random map of regions one battle at a time against three rival factions. Battles have their own objectives (conquest, raids, holding out, two-front fights and capital assaults), and a capital can only be attacked once you hold two regions next to it and it holds none of them. Rivals attack you at most once every four campaign turns, a won defence pushes on into the attacker's land, and a region surrounded by yours surrenders.
 - **Buildings** on your own territory grow your economy. Farms, Lumber Camps and Quarries grow cities, and Ports, Factories and Markets pay stars every turn (Factories and Markets get more from neighbouring buildings).
@@ -24,7 +23,7 @@ The whole game is one file, `gridline-command.html`. It also runs offline if you
 - **Pass & play** lets two to four people share one phone or computer, each with their own fog of war.
 - Live **online** matches for up to four players, joined with an invite link. Dropped players keep their seat (the AI fills in until they rejoin), the host can resume a room after a reload, and players can send quick preset messages. Each player's rank and flag show in the lobby.
 - A **guided first game:** your first Quick play is a short tutorial on a small map against one easy rival, and the first few games point out buildings, diplomacy and your commander power. The Field Manual (the ? button) is split into sections.
-- **Settings** on the title screen for sound, music and effects levels, graphics (High or Low), camera follow and text size, kept on each device. Esc closes the open panel, and a missile strike always takes a confirm tap or click.
+- **Settings** on the title screen for sound, music and effects levels, graphics (High or Low), camera follow and text size, kept on each device. Esc closes the open panel.
 - **Accessibility:** a Text size setting (Normal, Large, Larger), faction symbols on unit and city labels so sides don't rely on colour alone, and support for the system reduce-motion setting (no camera follow, no pulsing).
 
 ## Install it on your phone
@@ -73,7 +72,7 @@ npm test
 |---|---|
 | `tests/smoke.spec.js` | Every board theme, a few AI turns, save and restore, Quick play, Low graphics, no page errors |
 | `tests/saves.spec.js` | Loading a save from the current game and two older formats, Import Save, broken saves, guest saves |
-| `tests/rules.spec.js` | Combat forecasts and counters, the Titan cap, the tribute cooldown, missile confirm, undo, treaty borders, movement |
+| `tests/rules.spec.js` | Combat forecasts and counters, the tribute cooldown, undo, treaty borders, movement |
 | `tests/multiplayer.spec.js` | Online play through a mock PeerJS relay: joining, moves syncing, the turn timer, quick messages, rejoining with a seat key |
 | `tests/onboarding.spec.js` | The guided tutorial and the Field Manual |
 | `tests/campaign.spec.js` | Campaign map generator invariants and starting a campaign battle |
