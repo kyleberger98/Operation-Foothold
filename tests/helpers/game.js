@@ -1,10 +1,8 @@
-// Shared helpers: open the game from disk, start a solo game, collect page errors.
-const path = require('path');
-const { pathToFileURL } = require('url');
+// Shared helpers: open the game, start a solo game, collect page errors.
+// The game is served over HTTP by tests/tools/serve.js (started by playwright.config.js).
 const base = require('@playwright/test');
+const { GAME, ORIGIN, GAME_URL } = require('./where');
 
-const GAME = path.resolve(process.env.GAME || path.join(__dirname, '..', '..', 'gridline-command.html'));
-const GAME_URL = pathToFileURL(GAME).href;
 // Messages that are not game bugs: blocked network requests (fonts) and SwiftShader performance notes.
 const IGNORED = /Failed to load resource|net::ERR_|GL Driver Message/;
 
@@ -44,7 +42,7 @@ function pageKit() {
 
 // Open the game in a fresh page. opts.render=false stops the WebGL draw loop, which makes rule tests much faster.
 async function openGame(context, opts = {}) {
-  await context.route(/^https?:\/\//, r => r.abort());   // no fonts or other network: the suite runs offline
+  await context.route(u => u.origin !== ORIGIN, r => r.abort());   // no fonts or other network: the suite runs offline
   await context.addInitScript(({ tut, gfx }) => {
     try {
       if (tut) localStorage.setItem('foothold-tutorial-done', '1');

@@ -59,7 +59,7 @@ Everyone plays live, and the host's device runs the match, so the host keeps the
 
 ## Development / tests
 
-The tests drive the real game file in headless Chromium with [Playwright](https://playwright.dev). You need Node.js 20 or newer.
+The tests drive the real game file in headless Chromium with [Playwright](https://playwright.dev). You need Node.js 20 or newer. The suite serves the game from a small local web server (`tests/tools/serve.js`), as the live site does, so reloads keep the browser's saved data.
 
 ```sh
 npm install
