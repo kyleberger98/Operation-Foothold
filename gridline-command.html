@@ -7159,7 +7159,7 @@ function renderInfoBody(){
       else if(mine&&t.naval) tipOnce('ship','Ships sail water only. Infantry and Tanks can\u2019t shoot at them, but Snipers, Artillery, Flak, Helicopters and other ships can.');
       else if(mine&&t.faction) tipOnce('funit','This is your faction\u2019s unique unit. '+t.desc.replace(/^[^.]*only\. /,''));
       else if(mine&&u.type==='TTN') tipOnce('titan','Titans have 36 HP and are hard to kill, but they only move 1 tile. Helicopters and Artillery counter them.');
-      else if(mine&&tutDone()) tipOnce('sentry','Tap Sentry on a unit you want to leave in place, and the Next button will skip it until an enemy comes close.');
+      else if(mine&&tutDone()&&!introOn()) tipOnce('sentry','Tap Sentry on a unit you want to leave in place, and the Next button will skip it until an enemy comes close.');
       por.innerHTML=`<img src="${unitIcon(u.type,u.owner)}" alt="">`;
       por.style.setProperty('--fc', meta(u.owner).css);
       title.textContent=t.name;
