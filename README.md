@@ -71,7 +71,7 @@ npm test
 | File | What it covers |
 |---|---|
 | `tests/smoke.spec.js` | Every board theme, a few AI turns, save and restore, Quick play, Low graphics, no page errors |
-| `tests/saves.spec.js` | Loading a save from the current game and two older formats, Import Save, broken saves, guest saves |
+| `tests/saves.spec.js` | Loading a save from the current game and two older formats, an old save with Titans and missiles, Import Save, broken saves, guest saves |
 | `tests/rules.spec.js` | Combat forecasts and counters, the tribute cooldown, undo, treaty borders, movement |
 | `tests/multiplayer.spec.js` | Online play through a mock PeerJS relay: joining, moves syncing, the turn timer, quick messages, rejoining with a seat key |
 | `tests/onboarding.spec.js` | The guided tutorial and the Field Manual |
