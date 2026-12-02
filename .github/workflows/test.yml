@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check gridline-command.html was rebuilt from src/
+        run: npm run build -- --check
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - name: Keep traces and screenshots of failed tests

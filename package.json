@@ -2,9 +2,10 @@
   "name": "gridline-command",
   "version": "1.0.0",
   "private": true,
-  "description": "Gridline Command, a single-file browser tactics game. This file only holds the test tooling.",
+  "description": "Gridline Command, a single-file browser tactics game. This file only holds the build and test tooling.",
   "license": "UNLICENSED",
   "scripts": {
+    "build": "node tools/build.js",
     "test": "playwright test -c tests/playwright.config.js",
     "sim": "node tests/sim/sim.js"
   },

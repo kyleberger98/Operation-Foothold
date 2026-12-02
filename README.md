@@ -4,7 +4,7 @@ A turn-based tactics game for the browser where you capture every enemy HQ. Low-
 
 **Play:** https://kyleberger98.github.io/Operation-Foothold/
 
-The whole game is one file, `gridline-command.html`. It also runs offline if you download it and open it in any modern browser.
+The whole game is one file, `gridline-command.html`, built from the sources in `src/`. It also runs offline if you download it and open it in any modern browser.
 
 ## What's in it
 
@@ -49,14 +49,18 @@ Everyone plays live, and the host's device runs the match, so the host keeps the
 
 | Path | What it is |
 |---|---|
-| `gridline-command.html` | The game |
+| `gridline-command.html` | The game, generated from `src/` by `npm run build`; do not edit it by hand |
+| `src/` | The game's source: page, styles, inlined libraries and the game script in numbered files; see `src/README.md` |
+| `tools/build.js` | Stitches `src/` into `gridline-command.html` (Node.js only, no dependencies) |
 | `operation-foothold-final.html` | The old file name (the game used to be called Operation Foothold); forwards to the game so old links keep working |
 | `index.html` | Forwards the short address (and invite links) to the game |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Make the game installable on phones and playable offline. Bump `VERSION` in `sw.js` with each release so the icons and manifest refresh |
 | `art/units/`, `art/env/` | Blender sources for the unit models and the terrain, resource and building models; see their READMEs |
-| `tests/`, `package.json`, `.github/workflows/test.yml` | Automated tests and the balance simulator (not part of the published site) |
+| `tests/`, `package.json`, `.github/workflows/test.yml` | Automated tests, the build check and the balance simulator (not part of the published site) |
 
 ## Development / tests
+
+The game's code lives in `src/` (see `src/README.md` for what is where). `gridline-command.html` is generated from it and committed, so GitHub Pages and downloaded copies need no build step. Edit `src/`, run `npm run build`, and commit both. `npm run build -- --check` fails if the committed file is out of date.
 
 The tests drive the real game file in headless Chromium with [Playwright](https://playwright.dev). You need Node.js 20 or newer. The suite serves the game from a small local web server (`tests/tools/serve.js`), as the live site does, so reloads keep the browser's saved data.
 
@@ -80,7 +84,7 @@ npm test
 
 The tests check rules rather than tuned numbers, so balance changes should not break them. When the save format changes on purpose, regenerate the current save fixture with `node tests/tools/make-save.js gridline-command.html tests/fixtures/save-current.json`, and keep the older fixtures.
 
-GitHub Actions runs `npm test` on every pull request and every push to `main`.
+GitHub Actions runs `npm run build -- --check` and `npm test` on every pull request and every push to `main`.
 
 The balance simulator is separate and slow (a few minutes). It plays every faction against every other with the computer on both sides and prints each faction's win rate:
 
