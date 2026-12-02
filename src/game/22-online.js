@@ -493,6 +493,7 @@ const NET={
           b.style.borderColor=meta(MYSIDE).css; b.style.color=meta(MYSIDE).css;
           b.classList.add('show');
           sfx.select();
+          TURN_ALERT.turn();
           clearTimeout(this._yourTurnT);
           this._yourTurnT=setTimeout(()=>{ this._yourTurnT=null; if(side===MYSIDE&&!gameOver) b.classList.remove('show'); },1600);
         } else if(!this._yourTurnT) b.classList.remove('show');
@@ -502,7 +503,10 @@ const NET={
         b.textContent=meta(side).name.toUpperCase()+' TURN';
         b.style.borderColor=meta(side).css; b.style.color=meta(side).css;
         b.classList.add('show');
-      } else if(side===MYSIDE) b.classList.remove('show');
+      } else if(side===MYSIDE){
+        b.classList.remove('show');
+        if(this._lastSide!==null&&this._lastSide!==MYSIDE&&Object.keys(this.humans||{}).some(h=>h!==MYSIDE&&this.isHuman(h))) TURN_ALERT.turn();   // the host's turn comes round again
+      }
     }
     this._lastSide=side;
   },

@@ -45,6 +45,8 @@ Phones with 2 GB of memory or less, or that draw the first game slowly, start on
 
 Everyone plays live, and the host's device runs the match, so the host keeps the game open until the end. Friends can also join by typing the 5-letter room code on the **Online** screen and tapping **Join**. If the host's game closes, the host taps **Resume room** on the title screen and guests reconnect on their own.
 
+Tap **Alert me on my turn** in the lobby (or Turn alerts in Settings) to get a notification when your turn starts while the game is in the background. The game has no server, so an alert can only arrive while the game is still open; once the phone closes it, none can. On iPhone, add the game to your Home Screen first.
+
 ## Repository
 
 | Path | What it is |
@@ -77,7 +79,7 @@ npm test
 | `tests/smoke.spec.js` | Every board theme, a few AI turns, save and restore, Quick play, Low graphics, no page errors |
 | `tests/saves.spec.js` | Loading a save from the current game and two older formats, an old save with Titans and missiles, Import Save, broken saves, guest saves |
 | `tests/rules.spec.js` | Combat forecasts and counters, the tribute cooldown, undo, treaty borders, movement |
-| `tests/multiplayer.spec.js` | Online play through a mock PeerJS relay: joining, moves syncing, the turn timer, quick messages, rejoining with a seat key |
+| `tests/multiplayer.spec.js` | Online play through a mock PeerJS relay: joining, moves syncing, the turn timer, quick messages, rejoining with a seat key, turn alerts |
 | `tests/onboarding.spec.js` | The guided tutorial and the Field Manual |
 | `tests/campaign.spec.js` | Campaign map generator invariants and starting a campaign battle |
 | `tests/layout.spec.js` | Phone layout at 360x740: no overlapping controls or clipped text |

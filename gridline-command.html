@@ -679,6 +679,8 @@ body.tsz #techTree .tn-cost{font-size:12px}
   border:1px dashed var(--amber); border-radius:10px; padding:10px 14px; text-align:center; margin:12px 0}
 #mpCodeBox b{color:var(--amber); font-size:26px; letter-spacing:.3em; margin-left:10px; vertical-align:-2px}
 #mpInvite{display:flex; gap:8px; flex-wrap:wrap; margin:-4px 0 12px}
+#mpAlertBtn{display:flex; width:100%; margin:-4px 0 12px}
+#mpAlertBtn[hidden]{display:none}
 #mpInvite .opt{flex:1 1 140px; min-width:0}
 #mpInvite .opt span{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 #mpJoinBtn.invited{border-color:var(--amber); color:var(--amber); animation:etPulse 1.4s ease-in-out infinite}
@@ -807,7 +809,7 @@ body.tsz #techTree .tn-cost{font-size:12px}
       <div class="saveNote loadMsg" role="alert" hidden></div>
       <div class="saveNote">Games auto-save on this device.</div>
       <div class="saveNote" id="progLine" hidden></div>
-      <div class="setRow"><button id="speedMenuBtn" class="speedMenu"></button><button id="soundMenuBtn" class="speedMenu"></button><button id="musicMenuBtn" class="speedMenu"></button><button id="sfxMenuBtn" class="speedMenu"></button><button id="gfxMenuBtn" class="speedMenu"></button><button id="followMenuBtn" class="speedMenu"></button><button id="textMenuBtn" class="speedMenu"></button><button id="installBtn" class="speedMenu install" hidden></button></div>
+      <div class="setRow"><button id="speedMenuBtn" class="speedMenu"></button><button id="soundMenuBtn" class="speedMenu"></button><button id="musicMenuBtn" class="speedMenu"></button><button id="sfxMenuBtn" class="speedMenu"></button><button id="gfxMenuBtn" class="speedMenu"></button><button id="followMenuBtn" class="speedMenu"></button><button id="alertMenuBtn" class="speedMenu"></button><button id="textMenuBtn" class="speedMenu"></button><button id="installBtn" class="speedMenu install" hidden></button></div>
       <div id="installTip" hidden>On iPhone or iPad, tap the <b>Share</b> button, then <b>Add to Home Screen</b>. Gridline Command opens full-screen from its icon and plays offline.</div>
     </div>
     <div id="soloPane" style="display:none">
@@ -921,6 +923,7 @@ body.tsz #techTree .tn-cost{font-size:12px}
           <button id="mpCopyBtn" class="opt">Copy invite link<span id="mpInviteUrl"></span></button>
           <button id="mpShareBtn" class="opt" style="display:none">Share invite<span>send it to a friend</span></button>
         </div>
+        <button id="mpAlertBtn" class="opt" hidden>Alert me on my turn<span>get a notification when you are away</span></button>
         <div id="mpSlots"></div>
         <div class="sec">Your faction</div>
         <div id="mpFactionGrid"></div>
@@ -7609,7 +7612,7 @@ const MANUAL=[
     ['Rival moves','After each of your attacks the rivals move. They fight each other, and now and then one attacks a region of yours, at most once every 4 campaign turns. Defend it in a battle or give it up (not your capital: losing it ends the campaign). Win the defence and you push on into a region the attacker holds next to it. Some defences are Hold out: last the shown number of turns with at least as many cities as the attacker, or take their HQ.'],
   ]},
   {id:'online', name:'Online', items:[
-    ['Online play','Choose Online on the title screen, then Host Operation, and send the invite link or the 5-letter room code to up to three friends. The host\u2019s device referees the match, so keep it online. The host can set a per-turn timer in the lobby, and everyone sees it. The lobby shows each player\u2019s rank and flag.'],
+    ['Online play','Choose Online on the title screen, then Host Operation, and send the invite link or the 5-letter room code to up to three friends. The host\u2019s device referees the match, so keep it online. The host can set a per-turn timer in the lobby, and everyone sees it. The lobby shows each player\u2019s rank and flag. Turn on Turn alerts (in the lobby or Settings) to get a notification when your turn starts while the game is in the background. It only works while the game is still open: once the phone closes it, no alert can arrive. On iPhone, add the game to your Home Screen first.'],
     ['Reconnecting','If a guest drops out the game retries on its own. If you drop on your turn, your seat is held for 75 seconds (less with a short turn timer), then the computer plays for you until you come back. Tap Rejoin online game on the same device, or join with the room code and your own callsign, to take your seat back. Your map is kept. From a different device, the host is asked to let you in. If the host\u2019s game closes, the host taps Resume room on the title screen, and guests reconnect on their own for about 5 minutes. If the host never returns, Export Save gives a complete save from the start of your last turn that you can play solo.'],
     ['Quick messages','The chat button sends a short quick message to everyone in the game.'],
     ['Online rematch','When an online game ends the host can tap Rematch to bring everyone back to the lobby with the same factions and settings.'],
@@ -8289,6 +8292,7 @@ const NET={
           b.style.borderColor=meta(MYSIDE).css; b.style.color=meta(MYSIDE).css;
           b.classList.add('show');
           sfx.select();
+          TURN_ALERT.turn();
           clearTimeout(this._yourTurnT);
           this._yourTurnT=setTimeout(()=>{ this._yourTurnT=null; if(side===MYSIDE&&!gameOver) b.classList.remove('show'); },1600);
         } else if(!this._yourTurnT) b.classList.remove('show');
@@ -8298,7 +8302,10 @@ const NET={
         b.textContent=meta(side).name.toUpperCase()+' TURN';
         b.style.borderColor=meta(side).css; b.style.color=meta(side).css;
         b.classList.add('show');
-      } else if(side===MYSIDE) b.classList.remove('show');
+      } else if(side===MYSIDE){
+        b.classList.remove('show');
+        if(this._lastSide!==null&&this._lastSide!==MYSIDE&&Object.keys(this.humans||{}).some(h=>h!==MYSIDE&&this.isHuman(h))) TURN_ALERT.turn();   // the host's turn comes round again
+      }
     }
     this._lastSide=side;
   },
@@ -8586,6 +8593,69 @@ document.querySelectorAll('#mpTimerRow .opt').forEach(b=>{
 });
 if(CAN_STORE){ try{ const n=localStorage.getItem('foothold-callsign'); if(n) $('mpName').value=n; }catch(e){} }
 
+/* Turn alerts: in an online game, a phone or desktop notification says it is your turn while the game is in the
+   background (another app or tab is in front, or the screen has gone dark with the game still running).
+   The game is a static site with no push server, so nothing can arrive once the browser has closed or frozen it.
+   Off until the player turns it on, from Settings or the online lobby; the browser then asks for permission. */
+const TURN_ALERT={
+  KEY:'foothold-turn-alerts', TAG:'gc-turn', last:null,
+  wanted(){ try{ return localStorage.getItem(this.KEY)==='on'; }catch(e){ return false; } },
+  // the browser can show notifications here: a secure page with the Notification API (on iPhone, only once installed)
+  supported(){ return window.isSecureContext&&'Notification' in window; },
+  iosBrowser(){ return /iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches); },
+  state(){
+    if(!this.supported()) return this.iosBrowser()?'install':'none';
+    if(Notification.permission==='denied') return 'blocked';
+    return this.wanted()&&Notification.permission==='granted'?'on':'off';
+  },
+  label(){ return {on:'On', off:'Off', blocked:'Blocked', install:'Home Screen only', none:'Not available'}[this.state()]; },
+  why(){
+    return {on:'You get a notification when it is your turn in an online game and the game is in the background',
+      off:'Tap to get a notification when it is your turn in an online game',
+      blocked:'Notifications are blocked for this site. Allow them in your browser settings, then tap here',
+      install:'On iPhone and iPad, add the game to your Home Screen first, then turn this on from the installed app',
+      none:'This browser cannot show notifications for this page'}[this.state()];
+  },
+  async toggle(){
+    const st=this.state();
+    if(st==='on'){ try{ localStorage.setItem(this.KEY,'off'); }catch(e){} return 'off'; }
+    if(st==='install'||st==='none'||st==='blocked'){ toast(this.why(), 'var(--amber)'); return st; }
+    let p=Notification.permission;
+    if(p==='default'){ try{ p=await Notification.requestPermission(); }catch(e){ p='denied'; } }
+    if(p==='granted'){ try{ localStorage.setItem(this.KEY,'on'); }catch(e){} toast('Turn alerts are on. You will get a notification when it is your turn.', 'var(--amber)'); }
+    return this.state();
+  },
+  away(){ return document.hidden||!document.hasFocus(); },
+  // a new turn of yours has begun in an online game
+  turn(){
+    if(this.state()!=='on'||!this.away()) return false;
+    const room=NET.code?'Room '+NET.code+' · ':'';
+    this.show('Your turn', room+'turn '+turn+(NET.timer?' · '+NET.timer+'s on the clock':''));
+    return true;
+  },
+  show(title, body){
+    const opt={body, tag:this.TAG, renotify:true, icon:'icons/icon-192.png', badge:'icons/favicon-64.png', vibrate:[120,60,120], data:{url:location.href.split('#')[0]}};
+    const plain=()=>{ try{ const n=new Notification(title,opt); n.onclick=()=>{ window.focus(); n.close(); }; this.last=n; }catch(e){} };
+    const sw=navigator.serviceWorker;
+    if(!sw||!sw.getRegistration){ plain(); return; }
+    sw.getRegistration().then(r=>r?r.showNotification(title,opt):plain()).catch(plain);   // phones need the service worker to notify
+  },
+  clear(){
+    try{ if(this.last) this.last.close(); }catch(e){} this.last=null;
+    const sw=navigator.serviceWorker;
+    if(sw&&sw.getRegistration) sw.getRegistration().then(r=>r&&r.getNotifications({tag:this.TAG})).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{});
+  },
+};
+function syncAlerts(){
+  const s=TURN_ALERT.label(), why=TURN_ALERT.why();
+  const b=$('alertMenuBtn'); if(b){ b.innerHTML='Turn alerts: <b>'+s+'</b>'; b.title=why; }
+  const l=$('mpAlertBtn'); if(l){ l.hidden=TURN_ALERT.state()==='none'; l.firstChild.textContent=TURN_ALERT.state()==='on'?'Turn alerts on':'Alert me on my turn'; l.classList.toggle('sel', TURN_ALERT.state()==='on'); }
+}
+$('alertMenuBtn').onclick=$('mpAlertBtn').onclick=async()=>{ sfx.select(); await TURN_ALERT.toggle(); syncAlerts(); };
+// coming back to the game clears a turn alert that is still showing
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) TURN_ALERT.clear(); });
+addEventListener('focus',()=>TURN_ALERT.clear());
+syncAlerts();
 /* Boot */
 function newGame(){
   gen++;

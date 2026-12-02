@@ -93,3 +93,54 @@ test('a guest who reloads rejoins with the seat key; someone using their callsig
   await mal.page.waitForFunction(() => /did not let you in/i.test($('mpStatus').textContent), null, { timeout: 15000 });
   expect(await mal.ev(() => NET.inGame)).toBe(false);
 });
+
+// Turn alerts: a notification when your online turn starts while the game is in the background, and only then.
+test('turn alerts notify a player in the background when their online turn starts', async () => {
+  const h = await net.player('HOST'), g = await net.player('BOB');
+  // a stand-in for the browser's notifications, with permission granted; records what would be shown
+  const fake = () => {
+    window.__shown = []; window.__closed = 0;
+    window.Notification = class { constructor(title, o) { this.title = title; this.o = o; window.__shown.push({ title, body: o.body, tag: o.tag }); } close() { window.__closed++; } };
+    window.Notification.permission = 'granted';
+    window.Notification.requestPermission = async () => 'granted';
+    window.__away = v => { Object.defineProperty(document, 'hidden', { get: () => v, configurable: true }); document.hasFocus = () => !v; document.dispatchEvent(new Event('visibilitychange')); };
+  };
+  for (const p of [h, g]) await p.ev(fake);
+  // off by default; the lobby button turns it on
+  expect(await g.ev(() => TURN_ALERT.state())).toBe('off');
+  const code = await net.startGame(h, [g], { size: 9 });
+  expect(code).toBeTruthy();
+  await g.ev(() => $('alertMenuBtn').click());
+  await g.page.waitForFunction(() => TURN_ALERT.state() === 'on');
+  await h.ev(() => localStorage.setItem('foothold-turn-alerts', 'on'));
+  // BOB looks away; the host ends the turn, so BOB is told
+  await g.ev(() => __away(true));
+  await h.ev(() => act({ t: 'endturn' }));
+  await g.page.waitForFunction(() => side === MYSIDE && __shown.length === 1);
+  const n = await g.ev(() => __shown[0]);
+  expect(n.title).toBe('Your turn');
+  expect(n.body).toContain('Room ' + code);
+  // coming back clears it
+  await g.ev(() => __away(false));
+  expect(await g.ev(() => __closed)).toBeGreaterThanOrEqual(1);
+  // the host looks away while BOB plays; BOB ends the turn and the host is told
+  await h.ev(() => __away(true));
+  await g.ev(() => act({ t: 'endturn' }));
+  await h.page.waitForFunction(() => side === MYSIDE && __shown.length === 1);
+  expect(await h.ev(() => __shown[0].title)).toBe('Your turn');
+  // a player who is looking at the game gets no notification
+  await h.ev(() => __away(false));
+  await h.ev(() => act({ t: 'endturn' }));
+  await g.page.waitForFunction(() => side === MYSIDE);
+  await g.page.waitForTimeout(300);
+  expect(await g.ev(() => __shown.length)).toBe(1);
+  // and with alerts turned off, none either
+  await g.ev(() => { $('alertMenuBtn').click(); });
+  await g.page.waitForFunction(() => TURN_ALERT.state() === 'off');
+  await g.ev(() => { __away(true); act({ t: 'endturn' }); });
+  await h.page.waitForFunction(() => side === MYSIDE);
+  await h.ev(() => act({ t: 'endturn' }));
+  await g.page.waitForFunction(() => side === MYSIDE);
+  await g.page.waitForTimeout(300);
+  expect(await g.ev(() => __shown.length)).toBe(1);
+});

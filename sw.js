@@ -2,8 +2,8 @@
    Pages go to the network so updates arrive on the next online visit. If the network is slow (3 s) or offline,
    the cached page is served instead and the download finishes in the background for next time.
    Icons and other files are cache first. Google Fonts are cached at install, then served from cache and refreshed in the background.
-   Online multiplayer traffic is never touched. Bump VERSION with each release so icons and the manifest refresh. */
-const VERSION = 'gc-v2';
+   Online multiplayer traffic is never touched. Tapping a turn alert brings the game to the front. Bump VERSION with each release so icons and the manifest refresh. */
+const VERSION = 'gc-v3';
 const SHELL = [
   './', './index.html', './gridline-command.html', './operation-foothold-final.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png',
@@ -71,4 +71,14 @@ self.addEventListener('fetch', e => {
     if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
     return r;
   })));
+});
+
+// a turn alert was tapped: bring an open game window to the front, or open the game
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './gridline-command.html';
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    const open = list.find(c => c.url.split('#')[0] === url) || list[0];
+    return open ? open.focus() : self.clients.openWindow(url);
+  }));
 });
