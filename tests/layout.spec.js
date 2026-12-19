@@ -143,7 +143,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
     await page.waitForFunction(() => map && coach.on && !$('coach').hidden);
     await page.evaluate(() => { const u = units.find(q => q.owner === MYSIDE); sel = { kind: 'unit', id: u.id }; refresh(); });
     await page.waitForFunction(() => coach.i >= 1);
-    await page.evaluate(() => { const u = units.find(q => q.owner === MYSIDE), [x, y] = [...reachable(u).keys()][0].split(',').map(Number); act({ t: 'move', uid: u.id, x, y }); sel = null; refresh(); });
+    await page.evaluate(() => { const u = units.find(q => q.owner === MYSIDE), [x, y] = [...reachable(u).keys()][0].split(',').map(Number); act({ t: 'move', uid: u.id, x, y }); sel = null; coach.flags.captured = true; refresh(); });
     await page.waitForFunction(() => coach.i >= 2);
     await page.evaluate(() => { stars[MYSIDE] = 20; const h = myHQ(); sel = { kind: 'city', x: h.x, y: h.y }; refresh(); });
     await page.waitForFunction(() => coach.i === 3 && !$('coach').hidden, null, { timeout: 8000 });

@@ -57,6 +57,7 @@ Tap **Alert me on my turn** in the lobby (or Turn alerts in Settings) to get a n
 | `operation-foothold-final.html` | The old file name (the game used to be called Operation Foothold); forwards to the game so old links keep working |
 | `index.html` | Forwards the short address (and invite links) to the game |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Make the game installable on phones and playable offline. Bump `VERSION` in `sw.js` with each release so the icons and manifest refresh |
+| `icons/social-preview.jpg` | Board screenshot used in link previews for the game and multiplayer invites |
 | `art/units/`, `art/env/` | Blender sources for the unit models and the terrain, resource and building models; see their READMEs |
 | `tests/`, `package.json`, `.github/workflows/test.yml` | Automated tests, the build check and the balance simulator (not part of the published site) |
 
@@ -82,6 +83,7 @@ npm test
 | `tests/multiplayer.spec.js` | Online play through a mock PeerJS relay: joining, moves syncing, the turn timer, quick messages, rejoining with a seat key, turn alerts |
 | `tests/onboarding.spec.js` | The guided tutorial and the Field Manual |
 | `tests/campaign.spec.js` | Campaign map generator invariants and starting a campaign battle |
+| `tests/release.spec.js` | Invite previews and redirect links, app cache isolation, offline Quick play |
 | `tests/layout.spec.js` | Phone layout at 360x740: no overlapping controls or clipped text |
 
 The tests check rules rather than tuned numbers, so balance changes should not break them. When the save format changes on purpose, regenerate the current save fixture with `node tests/tools/make-save.js gridline-command.html tests/fixtures/save-current.json`, and keep the older fixtures.

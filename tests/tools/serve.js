@@ -8,7 +8,7 @@ const { GAME, PORT } = require('../helpers/where');
 
 const ROOT = path.dirname(GAME);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css', '.ico': 'image/x-icon' };
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.css': 'text/css', '.ico': 'image/x-icon' };
 
 http.createServer((req, res) => {
   const rel = decodeURIComponent(req.url.split(/[?#]/)[0]);

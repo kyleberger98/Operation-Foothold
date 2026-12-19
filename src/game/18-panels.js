@@ -216,7 +216,7 @@ function renderInfoBody(){
       const tu=mine&&pendingAtk&&pendingAtk.uid===u.id?byId(pendingAtk.tid):null;
       if(tu) train.appendChild(actBtn({icon:'atk', name:'Attack', cls:'atk', title:'Attack the '+UNIT_TYPES[tu.type].name,
         onclick:()=>{ pendingAtk=null; act({t:'atk',uid:u.id,tid:tu.id}); sel=null; refresh(); }}));
-      if(mine&&canCapture(u)) train.appendChild(actBtn({icon:'flag', name:'Capture', cls:'more',
+      if(mine&&canCapture(u)) train.appendChild(actBtn({icon:'flag', name:'Capture', cls:'more', k:'capture',
         title:'Take this city, using the unit\u2019s action', onclick:()=>{ act({t:'capture',uid:u.id}); sel=null; refresh(); }}));
       else if(mine&&!u.attacked&&tileAt(u.x,u.y).city&&tileAt(u.x,u.y).city.owner!==MYSIDE&&(!tileAt(u.x,u.y).city.owner||hostile(tileAt(u.x,u.y).city.owner,MYSIDE)))
         body.textContent='This unit is holding a rival city. You can capture it at the start of your next turn if the unit is still here.';

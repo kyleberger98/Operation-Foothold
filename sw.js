@@ -3,7 +3,9 @@
    the cached page is served instead and the download finishes in the background for next time.
    Icons and other files are cache first. Google Fonts are cached at install, then served from cache and refreshed in the background.
    Online multiplayer traffic is never touched. Tapping a turn alert brings the game to the front. Bump VERSION with each release so icons and the manifest refresh. */
-const VERSION = 'gc-v3';
+const VERSION = 'gc-v4';
+// Cache Storage is shared across all apps on this origin, even across service worker scopes.
+const isOldGameCache = k => /^gc-v\d+$/.test(k) && k !== VERSION;
 const SHELL = [
   './', './index.html', './gridline-command.html', './operation-foothold-final.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png',
@@ -36,10 +38,10 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== FONTS).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(isOldGameCache).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-const cachedPage = req => caches.match(req, {ignoreSearch: true}).then(hit => hit || caches.match('./gridline-command.html'));
+const cachedPage = req => caches.open(VERSION).then(async c => (await c.match(req, {ignoreSearch: true})) || c.match('./gridline-command.html'));
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -52,7 +54,7 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || !url.href.startsWith(self.registration.scope)) return;
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     const net = fetch(req, {cache: 'no-cache'}).then(r => {
       if (!r.ok) return r;
@@ -67,10 +69,13 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+  e.respondWith(caches.open(VERSION).then(async c => {
+    const hit = await c.match(req);
+    if (hit) return hit;
+    const r = await fetch(req);
+    if (r.ok) await c.put(req, r.clone()).catch(() => {});
     return r;
-  })));
+  }));
 });
 
 // a turn alert was tapped: bring an open game window to the front, or open the game

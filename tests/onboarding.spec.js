@@ -147,3 +147,56 @@ test('Quick play starts on a small map, where a one-on-one game is over by turn 
   expect(first.errors).toEqual([]);
   await fresh.close();
 });
+
+test('the coach marks a legal move, then separately teaches End turn and Capture', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 1100, height: 760 }, reducedMotion: 'reduce' });
+  const page = await openGame(context, { tutorialDone: false, gfx: 'low' });
+  await page.click('#quickBtn');
+  await page.waitForFunction(() => map && coach.on && !$('coach').hidden);
+  await page.evaluate(() => {
+    aiSpeed = 0;
+    const u = myUnit(), dx = u.x < W / 2 ? 1 : -1, dy = u.y < H / 2 ? 1 : -1;
+    for (const p of __t.cities(null)) if (!p.c.owner) tileAt(p.x,p.y).city = null;
+    for (const n of [1, 2]) __t.plains(u.x+n*dx,u.y+n*dy);
+    tileAt(u.x+2*dx,u.y+2*dy).city = {owner:null, capital:false, level:1, pop:0};
+    buildBoard(); computeVision();
+    sel={kind:'unit',id:u.id}; refresh();
+  });
+  async function followMarker() {
+    await expect(page.locator('#coachText')).toContainText('marked tile');
+    await expect(page.locator('#coachTarget')).toBeVisible();
+    await page.waitForFunction(() => !camGoal);
+    const target = await page.evaluate(() => {
+      const cue = tutVillageCue(), box = $('coachTarget').getBoundingClientRect();
+      return {tile:cue.tile, legal:reachable(myUnit()).has(key(cue.tile.x,cue.tile.y)),
+        hit:pickXY(box.left+box.width/2,box.top+box.height/2),
+        x:box.left+box.width/2,y:box.top+box.height/2};
+    });
+    expect(target.legal).toBe(true);
+    expect(target.hit).toMatchObject({x:target.tile.x,y:target.tile.y});
+    await page.mouse.click(target.x,target.y);
+    await page.waitForFunction(p => myUnit().x===p.x&&myUnit().y===p.y, target.tile, {timeout:15_000});
+  }
+  async function endTurn(n) {
+    await expect(page.locator('#coachText')).toContainText('End turn');
+    await expect(page.locator('#endTurn')).toHaveClass(/coach-ping/);
+    await page.click('#endTurn');
+    await page.waitForFunction(n => turn===n&&side===MYSIDE,n);
+  }
+  const selectUnit = () => page.evaluate(() => { sel={kind:'unit',id:myUnit().id}; refresh(); });
+  await followMarker();
+  await endTurn(2);
+  await selectUnit();
+  await followMarker();
+  await endTurn(3);
+  await expect(page.locator('#coachText')).toContainText('on the village');
+  await selectUnit();
+  const capture = page.locator('#train [data-k="capture"]');
+  await expect(capture).toHaveClass(/coach-ping/);
+  await expect(page.locator('#coachText')).toContainText('Capture');
+  await capture.click();
+  await page.waitForFunction(() => coach.flags.captured&&tileAt(myUnit().x,myUnit().y).city.owner===MYSIDE);
+  expect(page.errors).toEqual([]);
+  await context.close();
+});

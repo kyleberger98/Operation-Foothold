@@ -73,7 +73,6 @@ function loop(now){
     }
   }
   fx.step(dt);
-  coachTick();
   NET.timerTick();
   if(camDistGoal!=null){
     cam.dist+=(camDistGoal-cam.dist)*(RM?1:Math.min(1,dt*5)); applyCam();
@@ -94,6 +93,8 @@ function loop(now){
     applyCam();
     if(cam.target.distanceTo(camGoal)<0.06) camGoal=null;
   }
+  // Project the coach marker with the same camera the board uses this frame.
+  coachTick();
   for(const p of pumpjacks) p.rotation.z=Math.sin(at*0.0024)*0.22;
   streakMat.opacity=0.14+Math.sin(at*0.0011)*0.07;
   waterU.uTime.value=at*0.001; foamMat.opacity=0.55+Math.sin(at*0.0019)*0.15; flagU.uTime.value=at*0.001;

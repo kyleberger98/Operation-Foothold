@@ -108,8 +108,7 @@ const coach={on:false, i:0, shown:-1, flags:{}, ping:null, want:false};
 function tutDone(){ try{ return localStorage.getItem(TUT_KEY)==='1'; }catch(e){ return true; } }
 const myHQ=()=>{ for(let y=0;y<H;y++)for(let x=0;x<W;x++){ const c=tileAt(x,y).city; if(c&&c.capital&&c.owner===MYSIDE) return {x,y}; } return null; };
 const myUnit=()=>units.find(u=>u.owner===MYSIDE);
-function nearestVillage(){
-  const u=myUnit();
+function nearestVillage(u){
   if(!u) return null;
   let best=null, bd=1e9;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -128,14 +127,40 @@ const tutRes=()=>{
   }
   return null;
 };
+// Follow the opening unit until the player has learned all three actions: move, end turn, capture.
+function tutVillageCue(){
+  const click=TAP(), u=byId(coach.flags.scout)||myUnit();
+  const selected=sel&&sel.kind==='unit'&&sel.id===u?.id;
+  const village=tileAt(u.x,u.y).city;
+  const onVillage=village&&!village.owner;
+  if(onVillage&&canCapture(u)){
+    if(!selected) return {tile:u, text:click+' your <b>Infantry</b> on the village.'};
+    return {el:document.querySelector('#train [data-k="capture"]'),
+      text:click+' <b>Capture</b>. More cities mean more stars each turn.'};
+  }
+  const moves=[...reachable(u).values()].filter(p=>explored[p.y][p.x]);
+  if(!moves.length) return {el:$('endTurn'), text:click+' <b>End turn</b>. '+(onVillage
+    ?'Hold the village until your next turn to capture it.'
+    :'Your Infantry can move again next turn.')};
+  if(!selected) return {tile:u, text:click+' your <b>Infantry</b> to show where it can move.'};
+  const goal=nearestVillage(u), target=goal||{x:Math.floor(W/2),y:Math.floor(H/2)};
+  // Use the same legal moves as the board. Never target an out-of-range village.
+  moves.sort((a,b)=>cheb(a,target)-cheb(b,target)||Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y));
+  const tile=moves[0];
+  return {tile, mark:true, text:click+' the <b>marked tile</b> '+(cheb(tile,target)===0&&tileAt(tile.x,tile.y).city
+    ?'to enter the village.':goal?'to move toward the village.':'to scout for a village.')};
+}
 const TUT=[
   {text:()=>'This is your <b>Infantry</b>. '+TAP()+' it to give it orders.',
-   at:()=>({tile:myUnit()}), done:()=>sel&&sel.kind==='unit'&&byId(sel.id)&&byId(sel.id).owner===MYSIDE},
-  {text:()=>nearestVillage()?'Blue tiles show where it can move. Head for the <b>grey village</b>, stand on it, and tap <b>Capture</b> next turn. Drag to look around and '+(COARSE?'pinch':'scroll')+' to zoom.'
-                            :'Blue tiles show where it can move. Push toward the clouds to explore.',
-   at:()=>({tile:nearestVillage()||myUnit()}), done:()=>coach.flags.moved},
+   at:()=>({tile:myUnit()}), done:()=>{
+     const u=sel&&sel.kind==='unit'&&byId(sel.id);
+     if(!u||u.owner!==MYSIDE) return false;
+     coach.flags.scout=u.id;
+     return true;
+   }},
+  {cue:tutVillageCue, done:()=>coach.flags.captured, skip:()=>!myUnit()||turn>6},
   {text:()=>'Now '+TAP().toLowerCase()+' your <b>HQ</b>. Cities train new units.',
-   at:()=>({tile:myHQ()}), done:selOwnCity, skip:()=>!myHQ()||turn>3, wait:()=>{ const h=myHQ(); return !!h&&!!unitAt(h.x,h.y); }},
+   at:()=>({tile:myHQ()}), done:selOwnCity, skip:()=>!myHQ()||turn>7, wait:()=>{ const h=myHQ(); return !!h&&!!unitAt(h.x,h.y); }},
   {text:()=>'Train an <b>Infantry</b>. Units cost stars ★, and your cities pay you more every turn.',
    at:()=>({el:document.querySelector('#train .abtn[data-k="INF"]'), place:innerWidth<700?'top':undefined}), done:()=>coach.flags.trained,
    skip:()=>!selOwnCity()||stars[MYSIDE]<unitCost(MYSIDE,'INF')||!document.querySelector('#train .abtn[data-k="INF"]')},
@@ -147,10 +172,7 @@ const TUT=[
    at:()=>({el:$('endTurn')}), done:()=>coach.flags.ended},
   {text:()=>TAP()+' a <b>resource</b> inside your borders and <b>Harvest</b> it. Population levels up the city, which brings more income and a reward.',
    at:()=>({tile:tutRes()}), done:()=>coach.flags.harvested, skip:()=>!tutRes()},
-  {text:()=>'Your unit held the village through the night. Select it and '+TAP().toLowerCase()+' <b>Capture</b>. More cities mean more stars. Take every enemy HQ to win.',
-   at:()=>{ const u=units.find(q=>q.owner===MYSIDE&&canCapture(q)); return {tile:u||myHQ()}; },
-   done:()=>coach.flags.captured, skip:()=>turn>15,
-   wait:()=>!units.some(q=>q.owner===MYSIDE&&canCapture(q))},   // stays quiet until a unit can capture
+
 ];
 function seedTutorialVillage(){
   const h=myHQ(); if(!h) return;
@@ -172,12 +194,11 @@ function seedTutorialVillage(){
 }
 function tutStart(){
   if(NET.on||hotOn()) return;
-  Object.assign(coach,{on:true, i:0, shown:-1, flags:{}});
+  Object.assign(coach,{on:true, i:0, shown:-1, anchor:null, flags:{}});
 }
 function tutStop(){
   coach.on=false;
-  $('coach').hidden=true;
-  coachPing(null);
+  coachHide($('coach'));
 }
 function tutEnd(skipped){
   tutStop();
@@ -275,9 +296,8 @@ for(const id in RAIL_LAB){
 function coachNote(a){
   if(coach.hf){ if(a.t==='build') coach.hf.built=true; if(a.t==='atk') coach.hf.attacked=true; }
   if(!coach.on) return;
-  if(a.t==='move') coach.flags.moved=true;
   if(a.t==='train') coach.flags.trained=true;
-  if(a.t==='endturn'){ if(coach.flags.ended) coach.flags.ended2=true; coach.flags.ended=true; }
+  if(a.t==='endturn') coach.flags.ended=true;
   if(a.t==='capture') coach.flags.captured=true;
   if(a.t==='harvest') coach.flags.harvested=true;
   if(a.t==='atk') coach.flags.attacked=true;
@@ -296,20 +316,27 @@ function coachCheck(){
   }
   if(coach.i>=TUT.length){ tutEnd(false); return; }
   if(TUT[coach.i].wait&&TUT[coach.i].wait()) return 'wait';
-  if(coach.shown!==coach.i){
-    coach.shown=coach.i;
-    const s=TUT[coach.i];
-    $('coachText').innerHTML=s.text();
+  const s=TUT[coach.i], a=s.cue?s.cue():s.at()||{};
+  const text=s.cue?a.text:s.text();
+  if(coach.shown!==coach.i||coach.text!==text){
+    coach.shown=coach.i; coach.text=text;
+    $('coachText').innerHTML=text;
     $('coachStep').textContent='Tip '+(coach.i+1)+' of '+TUT.length;
     $('coachSkip').textContent='Skip tutorial';
-    const a=s.at();
-    if(a.tile) panTo(a.tile.x,a.tile.y);
   }
+  const anchor=a.tile?key(a.tile.x,a.tile.y):null;
+  if(anchor&&anchor!==coach.anchor) panTo(a.tile.x,a.tile.y);
+  coach.anchor=anchor;
+  return a;
 }
 const coachV=new THREE.Vector3();
 const RAIL_IDS=['fitBtn','dangerBtn','powerBtn','armyBtn','dipBtn'];
 const overlaps=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
-function coachHide(b){ if(!b.hidden){ b.hidden=true; coachPing(null); } }
+function coachHide(b){
+  if(!b.hidden) b.hidden=true;
+  const marker=$('coachTarget'); if(!marker.hidden) marker.hidden=true;
+  coachPing(null);
+}
 function coachTick(){
   const b=$('coach');
   const live=map&&!gameOver&&side===MYSIDE&&!$('setup').classList.contains('show')&&!$('overlay').classList.contains('show');
@@ -317,8 +344,8 @@ function coachTick(){
   railSync(!!gate);
   if(tipUp()){ const c=cardRect(); if(c&&overlaps(c,tipEl.getBoundingClientRect())) tipHold(); }   // a card opened under the tip: it waits
   if(!live){ coach.want=false; coachHide(b); if(tipQ.length&&!tipEl) tipNext(); return; }
-  let step=null, wait=false;
-  if(coach.on){ wait=coachCheck()==='wait'; if(coach.on&&!wait) step=TUT[coach.i]; }
+  let step=null, cue=null;
+  if(coach.on){ cue=coachCheck(); if(coach.on&&cue!=='wait') step=TUT[coach.i]; }
   let h=null;
   if(!step&&gate&&!tipUp()){   // a hint waits for the tip on screen
     h=hintPick();
@@ -329,11 +356,13 @@ function coachTick(){
   if(step&&tipUp()) tipHold();
   if(tipQ.length&&!tipEl) tipNext();
   if(!step&&!h){ coachHide(b); return; }
-  if(step&&coach.hShown){ coach.hShown=null; coach.shown=-1; coachCheck(); }   // put the tutorial text back
+  if(step&&coach.hShown){ coach.hShown=null; coach.shown=-1; cue=coachCheck(); }   // put the tutorial text back
   // stay out of the way of panels and dialogs, except on the tech step
   const techOpen=$('techPanel').classList.contains('show');
   if((techOpen&&!(step&&step.tech))||!$('dipPanel').hidden||!$('armyPanel').hidden||!$('rewardBox').hidden||!$('handoff').hidden){ coachHide(b); return; }
-  const a=(step?step.at():h.d.at(h))||{};
+  const a=(step?cue:h.d.at(h))||{};
+  const marker=$('coachTarget');
+  if(!a.mark&&!marker.hidden) marker.hidden=true;
   let px=innerWidth/2, py=innerHeight*0.3, place='free', ar=null;
   if(a.el&&a.el.getClientRects().length){
     const r=a.el.getBoundingClientRect();
@@ -346,6 +375,13 @@ function coachTick(){
     coachV.set(wx(a.tile.x), TOP+0.6, wz(a.tile.y)).project(camera);
     const rr=renderer.domElement.getBoundingClientRect();
     px=rr.left+(coachV.x+1)/2*rr.width; py=rr.top+(1-coachV.y)/2*rr.height;
+    if(a.mark){
+      coachV.set(wx(a.tile.x), TOP+0.04, wz(a.tile.y)).project(camera);
+      px=rr.left+(coachV.x+1)/2*rr.width; py=rr.top+(1-coachV.y)/2*rr.height;
+      const offscreen=coachV.z>1||px<0||px>innerWidth||py<0||py>innerHeight;
+      if(marker.hidden!==offscreen) marker.hidden=offscreen;
+      marker.style.left=px+'px'; marker.style.top=py+'px';
+    }
     place='above';
     coachPing(null);
   } else coachPing(null);
