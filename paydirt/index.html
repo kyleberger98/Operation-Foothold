@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paydirt</title>
+<meta name="claude:search" content="Paydirt is a word trivia game you can replay as often as you like. Answer seven prompts with 25 seconds each, and the rarer your correct answer, the deeper your drill goes down a mine shaft. A charcoal and white rare-answer quiz.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;900&display=swap">
+<style>
+/* layout: a core-sample depth gauge pinned on the left, one card of play beside it */
+:root{
+  --ink:#1A1A1A; --charcoal:#2F2F2F; --slate:#4A4A4A; --stone:#6B6B6B; --pewter:#8E8E8E;
+  --silver:#B0B0B0; --rule:#D0D0D0; --chalk:#F0F0F0; --paper:#FFFFFF;
+  --display:'Big Shoulders Display','Arial Narrow',sans-serif;
+  --body:'Atkinson Hyperlegible',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--body)}
+.app{max-width:640px;margin:0 auto;padding:12px 16px 32px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:3px solid var(--charcoal);padding-bottom:6px;margin-bottom:14px}
+.mark{font:900 28px/1 var(--display);letter-spacing:.08em;color:var(--charcoal)}
+#stats{font-size:13px;color:var(--stone);font-variant-numeric:tabular-nums}
+.stage{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:start}
+
+.shaft{position:sticky;top:12px;height:min(540px,calc(100vh - 90px));min-height:320px;border:2px solid var(--charcoal);overflow:hidden}
+.strata{position:absolute;inset:0;display:flex;flex-direction:column}
+.strata div{flex:1;position:relative;font:700 12px var(--display);letter-spacing:.04em}
+.strata span{position:absolute;right:3px;bottom:1px}
+.strata div:nth-child(1){background:var(--paper)}
+.strata div:nth-child(2){background:var(--chalk)}
+.strata div:nth-child(3){background:var(--rule)}
+.strata div:nth-child(4){background:var(--silver)}
+.strata div:nth-child(5){background:var(--pewter)}
+.strata div:nth-child(6){background:var(--stone);color:var(--paper)}
+.strata div:nth-child(7){background:var(--charcoal);color:var(--paper)}
+.bore{position:absolute;left:9px;width:12px;top:0;height:0;background:var(--paper);border:2px solid var(--ink);border-top:0;transition:height 1.1s cubic-bezier(.45,0,.25,1)}
+.bore svg{position:absolute;left:-7px;bottom:-21px;width:22px;height:22px}
+
+h1{font:900 clamp(34px,9vw,52px)/.95 var(--display);margin:0 0 10px;text-wrap:balance}
+h2{font:700 clamp(26px,6.5vw,34px)/1.05 var(--display);margin:0;text-wrap:balance}
+p{margin:0 0 14px}
+.small{font-size:13px;color:var(--stone)}
+button{font:700 20px/1 var(--display);letter-spacing:.04em;background:var(--charcoal);color:var(--paper);border:2px solid var(--charcoal);border-radius:3px;padding:12px 18px;cursor:pointer}
+button:hover{background:var(--ink)}
+button.ghost{background:var(--paper);color:var(--charcoal)}
+button.ghost:hover{background:var(--chalk)}
+button.link{background:none;border:0;color:var(--stone);font:400 14px var(--body);text-decoration:underline;padding:6px 0;letter-spacing:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+table{width:100%;border-collapse:collapse;margin:0 0 16px;font-variant-numeric:tabular-nums}
+td{border:1px solid var(--slate);padding:6px 10px}
+td:not(:first-child){text-align:right}
+tr:nth-child(even) td{background:var(--chalk)}
+.chip{display:inline-block;font:700 15px/1 var(--display);letter-spacing:.04em;padding:4px 8px;border:2px solid var(--charcoal);border-radius:2px;white-space:nowrap}
+.t0{background:var(--paper);color:var(--stone);border-style:dotted}
+.t1{background:var(--chalk)}
+.t2{background:var(--rule);border-style:dashed}
+.t3{background:var(--silver)}
+.t4{background:var(--stone);color:var(--paper)}
+.t5{background:var(--slate);color:var(--paper)}
+.t6{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-size:14px;color:var(--stone);font-variant-numeric:tabular-nums}
+.pips{display:flex;gap:4px}
+.pips i{width:14px;height:14px;border:2px solid var(--charcoal)}
+.pips i.now{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--charcoal)}
+.entry{display:flex;gap:8px;margin:16px 0 8px}
+input[type=text]{flex:1;min-width:0;font:700 20px var(--body);padding:10px 12px;border:2px solid var(--charcoal);border-radius:3px;color:var(--ink);background:var(--paper)}
+.timer{display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:14px;background:var(--chalk);border:1px solid var(--slate)}
+.bar b{display:block;height:100%;width:100%;background:var(--charcoal)}
+.secs{font:900 30px/1 var(--display);min-width:2.2ch;text-align:right;font-variant-numeric:tabular-nums}
+#msg{min-height:3em;margin:10px 0 0;font-weight:700}
+.shake{animation:shake .25s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.strike{margin-top:18px;border-top:2px solid var(--charcoal);padding-top:14px}
+.strike .chip{font-size:30px;padding:8px 14px}
+.strike .gain{font:900 56px/1 var(--display);margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+.results{list-style:none;padding:0;margin:18px 0}
+.results li{border-top:1px solid var(--slate);padding:10px 0}
+.results .q{font-weight:700}
+.results .a{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:4px}
+details{margin-top:6px;font-size:14px}
+summary{cursor:pointer;color:var(--stone)}
+details p{margin:8px 0 0}
+pre{font:16px/1.6 monospace;background:var(--chalk);border:1px solid var(--slate);padding:10px 12px;white-space:pre-wrap;user-select:all}
+@media (max-width:380px){.stage{grid-template-columns:42px minmax(0,1fr);gap:10px}.bore{left:4px}}
+@media (prefers-reduced-motion:reduce){.bore{transition:none}.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><span class="mark">PAYDIRT</span><span id="stats"></span></header>
+  <div class="stage">
+    <div class="shaft" aria-hidden="true">
+      <div class="strata"><div><span>1km</span></div><div><span>2km</span></div><div><span>3km</span></div><div><span>4km</span></div><div><span>5km</span></div><div><span>6km</span></div><div><span>7km</span></div></div>
+      <div class="bore" id="bore"><svg viewBox="0 0 22 22"><path d="M4 1h14v6l-7 14-7-14z" fill="#2F2F2F" stroke="#FFFFFF" stroke-width="1.5"/><path d="M5 8l11 3M7 13l7 2" stroke="#FFFFFF" stroke-width="1.5"/></svg></div>
+    </div>
+    <main id="view"></main>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ---------- answer lists ----------
+   Each list runs from the answer people name first to the one they name last; rarity comes from that order.
+   "a|b" are alternate names, "=b" is a shortcut that is judged by the main name, "*" marks fool's gold
+   (the pick that feels obscure but is not), and "~xy" are tags used by the themed prompts. */
+const CATS = [
+{id:'countries', ask:'Name a country', w:6, letters:true,
+ tags:[['A','in Africa'],['S','in Asia'],['E','in Europe'],['N','in North America'],['M','in South America'],['O','in Oceania'],['l','with no coastline'],['i','that sits on islands']],
+ list:`United States|=USA|=US|=America|=United States of America~N;Canada~N;Mexico~N;China~S;Japan~Si;France~E;Italy~E;Germany~E;Brazil~M;
+United Kingdom|=UK|=Britain|=Great Britain|=England~Ei;India~S;Russia~E;Australia~O;Spain~E;Egypt~A;Ireland~Ei;Greece~E;Argentina~M;Cuba~Ni;Israel~S;South Korea|=Korea~S;
+South Africa~A;Portugal~E;Sweden~E;Switzerland~El;Norway~E;Netherlands|=Holland~E;Poland~E;Colombia~M;Peru~M;Chile~M;Iraq~S;Iran~S;Thailand~S;Vietnam~S;Jamaica~Ni;North Korea~S;
+Turkey|Türkiye~S;Saudi Arabia~S;Pakistan~S;Afghanistan~Sl;Ukraine~E;Denmark~E;Finland~E;Austria~El;Belgium~E;Philippines~Si;Indonesia~Si;New Zealand~Oi;Kenya~A;Nigeria~A;Morocco~A;
+Iceland~Ei;Venezuela~M;Costa Rica~N;Panama~N;Haiti~Ni;Syria~S;Lebanon~S;Jordan~S;Nepal~Sl;Ecuador~M;Dominican Republic~Ni;Guatemala~N;Ethiopia~Al;Singapore~Si;Malaysia~S;
+Croatia~E;Romania~E;Hungary~El;Czechia|Czech Republic~El;Libya~A;Sudan~A;Somalia~A;*Madagascar~Ai;Honduras~N;Bolivia~Ml;Uruguay~M;Paraguay~Ml;Qatar~S;United Arab Emirates|=UAE~S;Ghana~A;
+Algeria~A;Cambodia~S;Bangladesh~S;Sri Lanka~Si;Mongolia~Sl;Serbia~El;Bulgaria~E;Nicaragua~N;El Salvador~N;Bahamas|=The Bahamas~Ni;Fiji~Oi;Tanzania~A;Uganda~Al;Rwanda~Al;Zimbabwe~Al;
+Monaco~E;Luxembourg~El;Vatican City|=Vatican|=Holy See~El;Chad~Al;Mali~Al;Niger~Al;Congo|=Republic of the Congo~A;
+Democratic Republic of the Congo|=DRC|=DR Congo~A;Angola~A;Cameroon~A;Senegal~A;Tunisia~A;Zambia~Al;Kuwait~S;Yemen~S;Oman~S;*Kazakhstan~Sl;Slovakia~El;Slovenia~E;Albania~E;
+Lithuania~E;Latvia~E;Estonia~E;Myanmar|Burma~S;Laos~Sl;Taiwan~Si;Palestine~S;Belize~N;Guyana~M;Cyprus~Si;Georgia~S;Armenia~Sl;Malta~Ei;Papua New Guinea~Oi;Samoa~Oi;Uzbekistan~Sl;Belarus~El;
+Bosnia and Herzegovina|=Bosnia~E;Montenegro~E;North Macedonia|=Macedonia~El;Moldova~El;Kosovo~El;Namibia~A;Botswana~Al;Mozambique~A;Ivory Coast|Côte d'Ivoire~A;Liberia~A;Sierra Leone~A;Guinea~A;
+Barbados~Ni;Trinidad and Tobago|=Trinidad~Ni;Azerbaijan~Sl;Bahrain~Si;Maldives~Si;*Bhutan~Sl;Suriname~M;Malawi~Al;Gabon~A;Togo~A;Benin~A;*Burkina Faso~Al;*Liechtenstein~El;San Marino~El;*Andorra~El;Tonga~Oi;
+*Kyrgyzstan~Sl;Tajikistan~Sl;Turkmenistan~Sl;Brunei~Si;East Timor|Timor-Leste~Si;Eritrea~A;*Djibouti~A;Burundi~Al;South Sudan~Al;Central African Republic|=CAR~Al;Equatorial Guinea~A;Guinea-Bissau~A;
+Mauritania~A;Mauritius~Ai;Seychelles~Ai;*Lesotho~Al;Eswatini|Swaziland~Al;Gambia|=The Gambia~A;Cape Verde|Cabo Verde~Ai;Comoros~Ai;Sao Tome and Principe|=Sao Tome~Ai;Saint Lucia~Ni;Dominica~Ni;
+Grenada~Ni;Antigua and Barbuda|=Antigua~Ni;Saint Kitts and Nevis|=Saint Kitts~Ni;Saint Vincent and the Grenadines|=Saint Vincent~Ni;Vanuatu~Oi;Solomon Islands~Oi;Kiribati~Oi;*Tuvalu~Oi;Nauru~Oi;Palau~Oi;Marshall Islands~Oi;Micronesia~Oi`},
+
+{id:'capitals', ask:'Name a world capital city', w:4, letters:true,
+ tags:[['A','in Africa'],['S','in Asia'],['E','in Europe'],['N','in North America'],['M','in South America'],['O','in Oceania']],
+ list:`Paris~E;London~E;Washington D.C.|=Washington|=DC~N;Tokyo~S;Rome~E;Berlin~E;Moscow~E;Madrid~E;Beijing|=Peking~S;Ottawa~N;Mexico City~N;Cairo~A;Athens~E;Dublin~E;Lisbon~E;Amsterdam~E;
+*Canberra~O;Vienna~E;Brussels~E;Stockholm~E;Oslo~E;Copenhagen~E;Helsinki~E;Warsaw~E;Prague~E;Budapest~E;Havana~N;Buenos Aires~M;Brasília~M;Lima~M;Santiago~M;Bogotá~M;Caracas~M;Seoul~S;Bangkok~S;
+New Delhi|=Delhi~S;Jerusalem~S;Baghdad~S;Tehran~S;Kabul~S;Islamabad~S;Riyadh~S;Ankara~S;Pyongyang~S;Manila~S;Jakarta~S;Hanoi~S;Kyiv|Kiev~E;Bern|Berne~E;*Reykjavik~E;Wellington~O;Nairobi~A;
+Kingston~N;Damascus~S;Beirut~S;Amman~S;Kathmandu~S;Doha~S;Abu Dhabi~S;Singapore~S;Kuala Lumpur~S;Pretoria~A;Cape Town~A;Addis Ababa~A;Rabat~A;Algiers~A;Tripoli~A;Tunis~A;Khartoum~A;Mogadishu~A;
+Accra~A;Abuja~A;Dakar~A;Kampala~A;Kigali~A;Harare~A;Luanda~A;Kinshasa~A;Lusaka~A;Dhaka~S;Colombo~S;Phnom Penh~S;*Ulaanbaatar|Ulan Bator~S;Astana|=Nur-Sultan~S;Tashkent~S;Bucharest~E;Belgrade~E;
+Sofia~E;Zagreb~E;Bratislava~E;Ljubljana~E;Tallinn~E;Riga~E;Vilnius~E;Minsk~E;Sarajevo~E;Tirana~E;Vatican City~E;Monaco~E;Luxembourg|=Luxembourg City~E;Valletta~E;Nicosia~S;Tbilisi~S;Yerevan~S;Baku~S;
+Montevideo~M;Asunción~M;La Paz~M;Sucre~M;Quito~M;Georgetown~M;Paramaribo~M;San José~N;Panama City~N;Guatemala City~N;San Salvador~N;Tegucigalpa~N;Managua~N;Belmopan~N;Santo Domingo~N;
+Port-au-Prince~N;Nassau~N;Port of Spain~N;Bridgetown~N;Suva~O;Port Moresby~O;Apia~O;Nuku'alofa~O;Port Vila~O;Honiara~O;Funafuti~O;Tarawa|South Tarawa~O;Majuro~O;Palikir~O;Ngerulmud~O;Yaren~O;
+*Antananarivo~A;Maputo~A;Gaborone~A;Windhoek~A;Yaoundé~A;Bamako~A;Niamey~A;N'Djamena~A;*Ouagadougou~A;Conakry~A;Freetown~A;Monrovia~A;Yamoussoukro~A;Abidjan~A;Lomé~A;Porto-Novo~A;Libreville~A;
+Brazzaville~A;Malabo~A;Bangui~A;Juba~A;Asmara~A;Djibouti|=Djibouti City~A;Dodoma~A;Gitega~A;Lilongwe~A;Maseru~A;Mbabane~A;Nouakchott~A;Bissau~A;Banjul~A;Praia~A;Moroni~A;Port Louis~A;Victoria~A;
+São Tomé~A;Sanaa~S;Muscat~S;Kuwait City~S;Manama~S;Malé~S;*Thimphu~S;Vientiane~S;Naypyidaw~S;Dili~S;Bandar Seri Begawan~S;Bishkek~S;Dushanbe~S;Ashgabat~S;Taipei~S;Podgorica~E;Skopje~E;
+Chisinau~E;Pristina~E;Andorra la Vella~E;San Marino~E;*Vaduz~E;Castries~N;Roseau~N;Saint George's~N;Saint John's~N;Basseterre~N;Kingstown~N;Bloemfontein~A;Putrajaya~S;Nusantara~S`},
+
+{id:'states', ask:'Name a US state', w:3, letters:true,
+ tags:[['k','with an ocean coastline'],['!k','with no ocean coastline'],['c','bordering Canada'],['o','from the original thirteen']],
+ list:`California~k;Texas~k;Florida~k;New York~kco;Alaska~kc;Hawaii~k;Colorado;Ohio~c;Arizona;Georgia~ko;Washington~kc;Michigan~c;Illinois;Nevada;Virginia~ko;Pennsylvania~co;Oregon~k;
+Massachusetts~ko;New Jersey~ko;Tennessee;North Carolina~ko;Alabama~k;Utah;Montana~c;Louisiana~k;South Carolina~ko;Kentucky;Minnesota~c;Wisconsin;Indiana;Missouri;Maine~kc;Arkansas;Kansas;
+Oklahoma;Mississippi~k;Iowa;New Mexico;Maryland~ko;Connecticut~ko;Idaho~c;West Virginia;North Dakota~c;South Dakota;Nebraska;*Wyoming;New Hampshire~kco;Vermont~c;Rhode Island~ko;*Delaware~ko`},
+
+{id:'stateCapitals', ask:'Name a US state capital', w:2, letters:true,
+ list:`Boston;Austin;Atlanta;Denver;Sacramento;Nashville;Phoenix;Honolulu;Albany;Columbus;Richmond;Salt Lake City;Tallahassee;Springfield;Indianapolis;Olympia;Juneau;Raleigh;Madison;Harrisburg;
+Annapolis;Baton Rouge;Oklahoma City;Little Rock;Des Moines;Lansing;Saint Paul;Santa Fe;Salem;Hartford;Providence;Trenton;Columbia;Montgomery;Jackson;Charleston;Concord;Lincoln;Topeka;Boise;Helena;
+Cheyenne;Carson City;Jefferson City;Frankfort;Dover;Augusta;*Montpelier;Bismarck;*Pierre`},
+
+{id:'elements', ask:'Name a chemical element', w:4, letters:true,
+ tags:[['one','with a one-letter symbol', e=>e.tags.length===1],
+       ['odd','whose symbol starts with a different letter', e=>e.tags[0]!==e.names[0].text[0]],
+       ['per','named after a person', e=>'Curium Einsteinium Fermium Mendelevium Nobelium Lawrencium Rutherfordium Seaborgium Bohrium Meitnerium Roentgenium Copernicium Flerovium Oganesson Gadolinium Samarium'.split(' ').includes(e.names[0].text)]],
+ list:`Oxygen~O;Hydrogen~H;Carbon~C;Gold~Au;Iron~Fe;Nitrogen~N;Helium~He;Silver~Ag;Copper~Cu;Sodium~Na;Calcium~Ca;Neon~Ne;Potassium~K;Uranium~U;Aluminum|Aluminium~Al;Lead~Pb;Chlorine~Cl;Zinc~Zn;
+Lithium~Li;Magnesium~Mg;Mercury~Hg;Sulfur|Sulphur~S;Silicon~Si;Phosphorus~P;Nickel~Ni;Tin~Sn;Platinum~Pt;Titanium~Ti;Fluorine~F;Argon~Ar;Plutonium~Pu;Iodine~I;Boron~B;*Krypton~Kr;Beryllium~Be;
+Cobalt~Co;Arsenic~As;Chromium~Cr;*Xenon~Xe;Radium~Ra;Radon~Rn;Tungsten|=Wolfram~W;Manganese~Mn;Bromine~Br;Barium~Ba;*Einsteinium~Es;Francium~Fr;Selenium~Se;Cadmium~Cd;Bismuth~Bi;Vanadium~V;
+Palladium~Pd;Thorium~Th;*Molybdenum~Mo;Gallium~Ga;Germanium~Ge;Strontium~Sr;Zirconium~Zr;Antimony~Sb;Iridium~Ir;Polonium~Po;Cesium|Caesium~Cs;Neptunium~Np;Rubidium~Rb;Curium~Cm;Scandium~Sc;Yttrium~Y;
+Rhodium~Rh;Osmium~Os;Californium~Cf;Americium~Am;Niobium~Nb;Indium~In;Tellurium~Te;Tantalum~Ta;Thallium~Tl;Cerium~Ce;Neodymium~Nd;Fermium~Fm;Technetium~Tc;Ruthenium~Ru;Rhenium~Re;Hafnium~Hf;
+Astatine~At;Lanthanum~La;Europium~Eu;Berkelium~Bk;Nobelium~No;Mendelevium~Md;Lawrencium~Lr;Actinium~Ac;Protactinium~Pa;Promethium~Pm;Samarium~Sm;Gadolinium~Gd;Terbium~Tb;Dysprosium~Dy;Holmium~Ho;
+Erbium~Er;Thulium~Tm;Ytterbium~Yb;Lutetium~Lu;Praseodymium~Pr;Rutherfordium~Rf;Dubnium~Db;Seaborgium~Sg;Bohrium~Bh;Hassium~Hs;Meitnerium~Mt;Darmstadtium~Ds;Roentgenium~Rg;Copernicium~Cn;Nihonium~Nh;
+Flerovium~Fl;Moscovium~Mc;Livermorium~Lv;Tennessine~Ts;Oganesson~Og`},
+
+{id:'constellations', ask:'Name a constellation', w:2, letters:true,
+ tags:[['z','in the zodiac'],['a','depicting an animal']],
+ list:`Orion;Ursa Major|=Great Bear|=Big Bear~a;Ursa Minor|=Little Bear~a;Leo~za;Scorpius|Scorpio~za;Gemini~z;Taurus~za;Cancer~za;Aries~za;Virgo~z;Libra~z;Sagittarius~z;Capricornus|Capricorn~za;
+Aquarius~z;Pisces~za;Andromeda;*Cassiopeia;Pegasus~a;*Draco~a;Canis Major~a;Cygnus~a;Perseus;Hercules;Lyra;Centaurus;Phoenix~a;Aquila~a;Cepheus;Canis Minor~a;Crux|=Southern Cross;Hydra~a;Auriga;
+Boötes;Ophiuchus;Cetus~a;Delphinus~a;Lupus~a;Lepus~a;Eridanus;Monoceros~a;Corvus~a;Crater;Columba~a;Carina;Vela;Puppis;Serpens~a;Corona Borealis;Corona Australis;Lynx~a;Camelopardalis~a;Triangulum;
+Sagitta;Equuleus~a;Vulpecula~a;Lacerta~a;Canes Venatici~a;Coma Berenices;Leo Minor~a;Sextans;Scutum;Piscis Austrinus~a;Grus~a;Pavo~a;Tucana~a;Indus;Dorado~a;Volans~a;Apus~a;Musca~a;
+Chamaeleon|Chameleon~a;Hydrus~a;Triangulum Australe;Ara;Norma;Circinus;Telescopium;Microscopium;Reticulum;Horologium;Fornax;Sculptor;Caelum;Pictor;Pyxis;Antlia;Mensa;Octans`},
+
+{id:'bible', ask:'Name a book of the Bible', w:2, letters:true,
+ tags:[['o','in the Old Testament'],['n','in the New Testament']],
+ list:`Genesis~o;Exodus~o;Matthew~n;John~n;Revelation|Revelations~n;Psalms|Psalm~o;Luke~n;Mark~n;Leviticus~o;Numbers~o;Deuteronomy~o;Acts|=Acts of the Apostles~n;Proverbs~o;Romans~n;Isaiah~o;Job~o;
+Corinthians|=1 Corinthians|=2 Corinthians|=First Corinthians|=Second Corinthians~n;Joshua~o;Judges~o;Ruth~o;Daniel~o;Samuel|=1 Samuel|=2 Samuel~o;Kings|=1 Kings|=2 Kings~o;Esther~o;Jeremiah~o;Jonah~o;
+Ecclesiastes~o;Song of Solomon|Song of Songs~o;Ezekiel~o;Ephesians~n;Galatians~n;Hebrews~n;James~n;Chronicles|=1 Chronicles|=2 Chronicles~o;Ezra~o;Nehemiah~o;Lamentations~o;Hosea~o;Joel~o;Amos~o;
+Philippians~n;Colossians~n;Thessalonians|=1 Thessalonians|=2 Thessalonians~n;Timothy|=1 Timothy|=2 Timothy~n;Titus~n;Peter|=1 Peter|=2 Peter~n;1 John|=2 John|=3 John|=First John~n;Jude~n;Micah~o;
+Malachi~o;Obadiah~o;Nahum~o;*Habakkuk~o;Zephaniah~o;Haggai~o;Zechariah~o;Philemon~n`},
+
+{id:'presidents', ask:'Name a US president', w:2,
+ tags:[['t','who was elected more than once'],['w','who took office before 1900']],
+ list:`George Washington|Washington~tw;Abraham Lincoln|Lincoln~tw;Barack Obama|Obama~t;Donald Trump|Trump~t;Joe Biden|Biden|Joseph Biden;John F. Kennedy|Kennedy|JFK|John Kennedy;
+Thomas Jefferson|Jefferson~tw;Ronald Reagan|Reagan~t;Bill Clinton|Clinton~t;George W. Bush|Bush|George Bush~t;Franklin D. Roosevelt|FDR|Franklin Roosevelt|Roosevelt~t;Richard Nixon|Nixon~t;
+Theodore Roosevelt|Teddy Roosevelt|Teddy;John Adams|Adams~w;Dwight D. Eisenhower|Eisenhower|Ike|Dwight Eisenhower~t;Harry S. Truman|Truman|Harry Truman;
+George H. W. Bush|George HW Bush|HW Bush|Bush Sr|George H Bush;Jimmy Carter|Carter;Ulysses S. Grant|Grant|Ulysses Grant~tw;Andrew Jackson|Jackson~tw;Gerald Ford|Ford;
+Lyndon B. Johnson|LBJ|Johnson|Lyndon Johnson;James Madison|Madison~tw;James Monroe|Monroe~tw;Woodrow Wilson|Wilson~t;Herbert Hoover|Hoover;John Quincy Adams|JQA|Quincy Adams~w;
+William Howard Taft|Taft|William Taft;William McKinley|McKinley~tw;Calvin Coolidge|Coolidge;Andrew Johnson~w;Grover Cleveland|Cleveland~tw;James K. Polk|Polk|James Polk~w;Martin Van Buren|Van Buren~w;
+William Henry Harrison|William Harrison~w;John Tyler|Tyler~w;Zachary Taylor|Taylor~w;*Millard Fillmore|Fillmore~w;James Buchanan|Buchanan~w;Franklin Pierce|Pierce~w;
+Rutherford B. Hayes|Hayes|Rutherford Hayes~w;James A. Garfield|Garfield|James Garfield~w;Chester A. Arthur|Arthur|Chester Arthur~w;Benjamin Harrison|Harrison~w;Warren G. Harding|Harding|Warren Harding`},
+
+{id:'nfl', ask:'Name an NFL team', group:'sports', w:2,
+ tags:[['a','in the AFC'],['n','in the NFC'],['m','named for an animal']],
+ list:`Dallas Cowboys|Cowboys~n;Kansas City Chiefs|Chiefs~a;New England Patriots|Patriots|Pats~a;Green Bay Packers|Packers~n;Philadelphia Eagles|Eagles~nm;San Francisco 49ers|49ers|Niners~n;Pittsburgh Steelers|Steelers~a;
+New York Giants|Giants~n;Chicago Bears|Bears~nm;Buffalo Bills|Bills~a;Miami Dolphins|Dolphins~am;Denver Broncos|Broncos~am;Baltimore Ravens|Ravens~am;Seattle Seahawks|Seahawks~nm;Detroit Lions|Lions~nm;New York Jets|Jets~a;
+Las Vegas Raiders|Raiders|Oakland Raiders~a;Minnesota Vikings|Vikings~n;Cincinnati Bengals|Bengals~am;Los Angeles Rams|Rams~nm;New Orleans Saints|Saints~n;Cleveland Browns|Browns~a;Washington Commanders|Commanders~n;
+Atlanta Falcons|Falcons~nm;Tampa Bay Buccaneers|Buccaneers|Bucs~n;Los Angeles Chargers|Chargers~a;Houston Texans|Texans~a;Indianapolis Colts|Colts~am;Arizona Cardinals|Cardinals~nm;Carolina Panthers|Panthers~nm;
+Tennessee Titans|Titans~a;*Jacksonville Jaguars|Jaguars|Jags~am`},
+
+{id:'nba', ask:'Name an NBA team', group:'sports', w:1,
+ tags:[['e','in the Eastern Conference'],['w','in the Western Conference']],
+ list:`Los Angeles Lakers|Lakers~w;Golden State Warriors|Warriors~w;Boston Celtics|Celtics~e;Chicago Bulls|Bulls~e;New York Knicks|Knicks~e;Miami Heat|Heat~e;Philadelphia 76ers|76ers|Sixers~e;Brooklyn Nets|Nets~e;
+Dallas Mavericks|Mavericks|Mavs~w;San Antonio Spurs|Spurs~w;Houston Rockets|Rockets~w;Milwaukee Bucks|Bucks~e;Phoenix Suns|Suns~w;Denver Nuggets|Nuggets~w;Los Angeles Clippers|Clippers~w;Cleveland Cavaliers|Cavaliers|Cavs~e;
+Oklahoma City Thunder|Thunder~w;Toronto Raptors|Raptors~e;Atlanta Hawks|Hawks~e;Detroit Pistons|Pistons~e;Portland Trail Blazers|Trail Blazers|Blazers~w;Minnesota Timberwolves|Timberwolves|Wolves~w;Utah Jazz|Jazz~w;
+New Orleans Pelicans|Pelicans~w;Memphis Grizzlies|Grizzlies~w;Orlando Magic|Magic~e;Sacramento Kings|Kings~w;Indiana Pacers|Pacers~e;Charlotte Hornets|Hornets~e;*Washington Wizards|Wizards~e`},
+
+{id:'mlb', ask:'Name a Major League Baseball team', group:'sports', w:1,
+ tags:[['a','in the American League'],['n','in the National League']],
+ list:`New York Yankees|Yankees~a;Boston Red Sox|Red Sox~a;Los Angeles Dodgers|Dodgers~n;Chicago Cubs|Cubs~n;New York Mets|Mets~n;Atlanta Braves|Braves~n;San Francisco Giants|Giants~n;St. Louis Cardinals|Cardinals~n;
+Philadelphia Phillies|Phillies~n;Houston Astros|Astros~a;Chicago White Sox|White Sox~a;Toronto Blue Jays|Blue Jays|Jays~a;San Diego Padres|Padres~n;Texas Rangers|Rangers~a;Seattle Mariners|Mariners~a;Detroit Tigers|Tigers~a;
+Baltimore Orioles|Orioles~a;Cincinnati Reds|Reds~n;Milwaukee Brewers|Brewers~n;Minnesota Twins|Twins~a;Cleveland Guardians|Guardians~a;Los Angeles Angels|Angels~a;Athletics|Oakland Athletics|A's~a;
+Kansas City Royals|Royals~a;Pittsburgh Pirates|Pirates~n;Tampa Bay Rays|Rays~a;Miami Marlins|Marlins~n;Washington Nationals|Nationals|Nats~n;*Colorado Rockies|Rockies~n;Arizona Diamondbacks|Diamondbacks|Dbacks~n`},
+
+{id:'nhl', ask:'Name an NHL team', group:'sports', w:1,
+ tags:[['e','in the Eastern Conference'],['w','in the Western Conference']],
+ list:`Boston Bruins|Bruins~e;Toronto Maple Leafs|Maple Leafs|Leafs~e;Montreal Canadiens|Canadiens|Habs~e;Chicago Blackhawks|Blackhawks~w;New York Rangers|Rangers~e;Pittsburgh Penguins|Penguins|Pens~e;Detroit Red Wings|Red Wings~e;
+Edmonton Oilers|Oilers~w;Vegas Golden Knights|Golden Knights|Knights~w;Colorado Avalanche|Avalanche|Avs~w;Tampa Bay Lightning|Lightning~e;Philadelphia Flyers|Flyers~e;Washington Capitals|Capitals|Caps~e;Florida Panthers|Panthers~e;
+New Jersey Devils|Devils~e;Los Angeles Kings|Kings~w;Vancouver Canucks|Canucks~w;Calgary Flames|Flames~w;San Jose Sharks|Sharks~w;Dallas Stars|Stars~w;New York Islanders|Islanders~e;St. Louis Blues|Blues~w;Buffalo Sabres|Sabres~e;
+Ottawa Senators|Senators|Sens~e;Winnipeg Jets|Jets~w;Seattle Kraken|Kraken~w;Nashville Predators|Predators|Preds~w;Carolina Hurricanes|Hurricanes|Canes~e;Minnesota Wild|Wild~w;Anaheim Ducks|Ducks~w;
+Columbus Blue Jackets|Blue Jackets~e;*Utah Mammoth|Mammoth|Utah Hockey Club~w`},
+
+{id:'greek', ask:'Name a letter of the Greek alphabet', w:1,
+ list:`Alpha;Beta;Omega;Delta;Gamma;Pi;Theta;Sigma;Epsilon;Lambda;Phi;Kappa;Zeta;Mu;Omicron;Psi;Chi;Rho;Tau;Eta;Iota;Nu;*Upsilon;Xi`},
+
+{id:'nato', ask:'Name a word from the NATO phonetic alphabet', w:1,
+ list:`Alpha|Alfa;Bravo;Charlie;Delta;Foxtrot;Echo;Tango;Zulu;Whiskey|Whisky;Oscar;Romeo;Juliett|Juliet;Victor;Hotel;Kilo;Golf;Yankee;Mike;Sierra;November;Papa;India;Lima;*Quebec;Uniform;X-ray`},
+
+{id:'shakespeare', ask:'Name a Shakespeare play', w:2,
+ list:`Romeo and Juliet;Hamlet;Macbeth;Othello;King Lear|Lear;A Midsummer Night's Dream|Midsummer Night's Dream;Julius Caesar;The Tempest;Much Ado About Nothing|Much Ado;The Merchant of Venice;The Taming of the Shrew;Twelfth Night;
+Henry V;Richard III;As You Like It;Antony and Cleopatra;The Comedy of Errors;The Merry Wives of Windsor;The Winter's Tale;*Titus Andronicus;Henry IV|Henry IV Part 1|Henry IV Part 2;Measure for Measure;All's Well That Ends Well;
+Henry VIII;Richard II;Henry VI|Henry VI Part 1|Henry VI Part 2|Henry VI Part 3;*Coriolanus;Love's Labour's Lost|Love's Labor's Lost;The Two Gentlemen of Verona|Two Gentlemen of Verona;King John;*Cymbeline;Troilus and Cressida;
+Pericles|Pericles Prince of Tyre;Timon of Athens;The Two Noble Kinsmen`},
+
+{id:'bond', ask:'Name a James Bond film', group:'film', w:1,
+ list:`Goldfinger;Skyfall;Casino Royale;Dr. No|Doctor No;GoldenEye;No Time to Die;Spectre;From Russia with Love;Quantum of Solace;Die Another Day;Thunderball;The Spy Who Loved Me;Live and Let Die;Tomorrow Never Dies;
+The World Is Not Enough;Moonraker;For Your Eyes Only;*Octopussy;Diamonds Are Forever;You Only Live Twice;The Man with the Golden Gun;A View to a Kill|View to a Kill;On Her Majesty's Secret Service;The Living Daylights;Licence to Kill|License to Kill`},
+
+{id:'pixar', ask:'Name a Pixar movie', group:'film', w:1,
+ list:`Toy Story;Finding Nemo;Monsters, Inc.|Monsters Inc;Up;Cars;The Incredibles|Incredibles;Inside Out;Coco;WALL-E;Ratatouille;Toy Story 2;Toy Story 3;Finding Dory;A Bug's Life|Bug's Life;Monsters University;Brave;
+Toy Story 4;Incredibles 2;Inside Out 2;Soul;Luca;Turning Red;Cars 2;Elemental;Onward;Cars 3;Lightyear;Toy Story 5;*The Good Dinosaur|Good Dinosaur;Elio;Hoppers`},
+
+{id:'beatles', ask:'Name a Beatles studio album', group:'music', w:1,
+ list:`Abbey Road;Sgt. Pepper's Lonely Hearts Club Band|=Sgt Pepper|=Sgt Peppers|=Sergeant Pepper;The White Album|=The Beatles;Help!;Let It Be;Revolver;Rubber Soul;Yellow Submarine;A Hard Day's Night|=Hard Day's Night;
+Magical Mystery Tour;Please Please Me;*Beatles for Sale;With the Beatles`},
+
+{id:'swift', ask:'Name a Taylor Swift album', group:'music', w:1,
+ list:`1989;Red;Fearless;Lover;Folklore;Reputation;Midnights;The Tortured Poets Department|=Tortured Poets|=TTPD;The Life of a Showgirl|=Life of a Showgirl|=Showgirl;Speak Now;Evermore;Taylor Swift|=Debut`},
+
+{id:'fruit', ask:'Name a fruit', w:3, letters:true,
+ list:`Apple;Banana;Orange;Strawberry;Grape;Watermelon;Mango;Pineapple;Peach;Pear;Cherry;Blueberry;Raspberry;Kiwi|Kiwifruit;Lemon;Lime;Plum;Cantaloupe;Grapefruit;Blackberry;Apricot;Papaya;Coconut;Pomegranate;Avocado;Fig;
+Cranberry;Tangerine;Honeydew;*Dragon fruit|Pitaya;Nectarine;Guava;Passion fruit;Lychee|Litchi;Tomato;Date;Clementine;*Kumquat;*Starfruit|Carambola;Persimmon;Cucumber;Olive;Mandarin;Plantain;Melon;*Durian;Jackfruit;Mulberry;
+Gooseberry;Elderberry;Boysenberry;Blackcurrant;Redcurrant;Currant;Tamarind;Quince;Pomelo|Pummelo;Rambutan;Huckleberry;Acai;Goji berry|Wolfberry;Prickly pear|Cactus pear;Mangosteen;Breadfruit;Blood orange;Yuzu;Crabapple;
+Longan;Loquat;Soursop|Guanabana;Cherimoya;Cloudberry;Lingonberry;Bilberry;Ugli fruit;Jujube;Pawpaw;Feijoa;Sapodilla;Kiwano|Horned melon;Ackee;Salak|Snake fruit;Marionberry;Loganberry;Physalis|Ground cherry;Miracle fruit;
+Sea buckthorn;Damson;Bergamot;Custard apple;Sugar apple|Sweetsop;Aronia|Chokeberry;Medlar;Mamey sapote|Mamey;Black sapote;Jabuticaba;Cupuacu;Noni;Naranjilla|Lulo;Barberry;Rowanberry;Serviceberry|Saskatoon berry;Canistel;
+Langsat;Santol;Cempedak;Marang`},
+
+{id:'veg', ask:'Name a vegetable', w:2, letters:true,
+ list:`Carrot;Broccoli;Potato;Lettuce;Onion;Cucumber;Spinach;Corn|Maize;Celery;Cauliflower;Tomato;Cabbage;Peas|Pea;Green bean|String bean;Bell pepper|Pepper|Capsicum;Zucchini|Courgette;Kale;Asparagus;Mushroom;Garlic;Sweet potato;
+Radish;Eggplant|Aubergine;Brussels sprouts|Brussel sprouts;Squash;Pumpkin;Beet|Beetroot;Artichoke;Turnip;Leek;Yam;Okra;Parsnip;Arugula|Rocket;Bok choy|Pak choi;Shallot;Scallion|Green onion|Spring onion;Avocado;Chard|Swiss chard;
+Collard greens|Collards;Ginger;Butternut squash;*Rutabaga|Swede;*Kohlrabi;Fennel;Rhubarb;Watercress;Endive;Radicchio;Romaine;Daikon;Jicama;Horseradish;Chives;Lima bean;Snow pea;Snap pea|Sugar snap pea;Edamame;Chickpea;Lentil;
+Bean sprouts;Bamboo shoots;Water chestnut;Mustard greens;Turnip greens;Taro;Cassava|Yuca;Celeriac;Iceberg lettuce;Acorn squash;Spaghetti squash;Kidney bean;Black bean;Tomatillo;Chayote;Nopales|Nopal;Romanesco;
+Sunchoke|Jerusalem artichoke;Lotus root;Seaweed;Fiddlehead;Sorrel;Cress;Purslane;Mizuna;Salsify;Cardoon;Broccolini;Napa cabbage;Wasabi;Burdock;Oca;Mache`},
+
+{id:'dogs', ask:'Name a dog breed', w:3, letters:true,
+ list:`Labrador Retriever|=Labrador|=Lab;German Shepherd;Golden Retriever;Poodle;Bulldog|English Bulldog;Beagle;Chihuahua;Pug;Dachshund|=Wiener dog;Siberian Husky|=Husky;Rottweiler;Boxer;Yorkshire Terrier|=Yorkie;Dalmatian;
+French Bulldog|=Frenchie;Great Dane;Shih Tzu;Doberman Pinscher|Doberman;Corgi|=Welsh Corgi|=Pembroke Welsh Corgi;Pit Bull|=Pitbull Terrier;Border Collie;Australian Shepherd|=Aussie;Maltese;Pomeranian;Chow Chow;Cocker Spaniel;
+Boston Terrier;Saint Bernard;Shiba Inu;Greyhound;Collie;Bernese Mountain Dog;Bloodhound;Akita;Mastiff;Basset Hound;Schnauzer;Jack Russell Terrier|=Jack Russell;Cavalier King Charles Spaniel|=King Charles Spaniel;Havanese;
+Newfoundland;Samoyed;Bichon Frise;Shar Pei;Goldendoodle;Labradoodle;Pekingese;Whippet;Weimaraner;Alaskan Malamute|=Malamute;Irish Setter;Vizsla;Australian Cattle Dog|Blue Heeler|Heeler;Shetland Sheepdog|=Sheltie;Great Pyrenees;
+Bull Terrier;Scottish Terrier|=Scottie;West Highland White Terrier|=Westie;Cane Corso;Irish Wolfhound;Rhodesian Ridgeback;Papillon;Lhasa Apso;Airedale Terrier|=Airedale;Afghan Hound;Old English Sheepdog;
+Springer Spaniel|=English Springer Spaniel;Pointer;Belgian Malinois|=Malinois;Portuguese Water Dog;American Eskimo Dog;Miniature Pinscher|=Min Pin;Staffordshire Bull Terrier|=Staffordshire Terrier;Chinese Crested;*Borzoi;Basenji;
+Saluki;Italian Greyhound;Tibetan Mastiff;Dogo Argentino;Brittany;Coonhound;Foxhound;Cairn Terrier;Fox Terrier;Keeshond;*Komondor;Puli;Leonberger;*Xoloitzcuintli|=Xolo|=Mexican Hairless;Bedlington Terrier;Kerry Blue Terrier;
+Wheaten Terrier;Dogue de Bordeaux|=French Mastiff;Lagotto Romagnolo;Pharaoh Hound;Norwegian Elkhound;Schipperke;Affenpinscher;Japanese Chin;Brussels Griffon;Boerboel;Plott Hound;Otterhound;Lowchen;Azawakh;Mudi;
+Norwegian Lundehund;Catahoula Leopard Dog|=Catahoula`},
+
+{id:'instruments', ask:'Name a musical instrument', group:'music', w:2, letters:true,
+ list:`Piano;Guitar;Drums|Drum;Violin;Flute;Trumpet;Saxophone|=Sax;Clarinet;Cello;Trombone;Tuba;Harp;Ukulele;Banjo;Bass guitar|=Bass;Oboe;French horn;Xylophone;Triangle;Harmonica;Accordion;Viola;Double bass|Upright bass;Bagpipes;Organ;
+Tambourine;Cymbals|Cymbal;Piccolo;Mandolin;Bassoon;Recorder;Keyboard;Maracas;Bongos;Timpani|Kettle drum;Marimba;Kazoo;Cowbell;Sitar;*Didgeridoo;Synthesizer|=Synth;Harpsichord;*Theremin;Glockenspiel;Vibraphone;Conga;Djembe;Lute;Lyre;
+Pan flute|Pan pipes;Cornet;Bugle;Euphonium;English horn|Cor anglais;Castanets;Gong;Snare drum;Steel drum|Steelpan;Tabla;Shamisen;Koto;Erhu;Balalaika;Bouzouki;Dulcimer;Zither;Ocarina;Melodica;Celesta;Sousaphone;Flugelhorn;Fiddle;
+Contrabassoon;Kalimba|Thumb piano;Cajon;Guiro;Washboard;Jaw harp|Jew's harp;Tin whistle|Penny whistle;Shofar;Alphorn;*Hurdy-gurdy;Glass harmonica;Duduk;Oud;Pipa;Kora;Charango;Concertina;Cimbalom;Sarangi;Nyckelharpa;Crumhorn;
+Serpent;Sackbut;Ondes Martenot;Keytar;Autoharp;Vibraslap;Slide whistle`},
+
+{id:'cars', ask:'Name a car brand', w:2, letters:true,
+ list:`Toyota;Ford;Honda;Chevrolet|=Chevy;BMW;Mercedes-Benz|=Mercedes;Tesla;Nissan;Audi;Jeep;Hyundai;Kia;Volkswagen|=VW;Subaru;Mazda;Lexus;Ferrari;Porsche;Lamborghini;Dodge;GMC;Cadillac;Volvo;Buick;Chrysler;Acura;Jaguar;Land Rover;
+Mini|=Mini Cooper;Mitsubishi;Infiniti;Lincoln;Ram;Bentley;Rolls-Royce;Maserati;Bugatti;Fiat;Alfa Romeo;Aston Martin;Suzuki;McLaren;Genesis;Rivian;Pontiac;Hummer;Saturn;Peugeot;Renault;Citroen;Isuzu;Lucid;Oldsmobile;Mercury;Plymouth;
+Scion;Polestar;*Saab;Skoda;BYD;Opel;Vauxhall;SEAT;Dacia;Lotus;*Koenigsegg;Pagani;Smart;Maybach;DeLorean;Daewoo;Lancia;Tata;Mahindra;Geely;Chery;Studebaker;Packard;Edsel;MG;Morgan;Triumph;Holden;Lada;Proton`},
+
+{id:'moons', ask:'Name a moon in our solar system', w:1,
+ list:`Moon|=Luna|=Our moon|=Earth's moon;Titan;Europa;Io;Ganymede;Phobos;Callisto;Deimos;*Enceladus;Triton;Charon;Titania;Oberon;Miranda;Rhea;Mimas;Iapetus;Dione;Tethys;Ariel;Umbriel;Nereid;Hyperion;Phoebe;Amalthea;Janus;
+Epimetheus;Pandora;Prometheus;Atlas;Pan;Himalia;Proteus;Larissa;Nix;Hydra;Styx;Kerberos;Dysnomia;Daphnis;Thebe;Metis;Adrastea;Puck;Cordelia;Ophelia`},
+
+{id:'bones', ask:'Name a bone in the human body', w:1,
+ list:`Femur|Thigh bone;Skull;Rib|Ribs;Tibia|Shin bone|Shin;Humerus|Funny bone;Spine|Backbone;Pelvis|Hip bone|Hip;Patella|Kneecap;Clavicle|Collarbone;Fibula;Radius;Ulna;Sternum|Breastbone;Scapula|Shoulder blade;Mandible|Jawbone|Jaw;
+Vertebra|Vertebrae;Coccyx|Tailbone;Phalanges|Phalanx;*Stapes|Stirrup;Sacrum;Cranium;Metacarpals|Metacarpal;Metatarsals|Metatarsal;Carpals|Carpal;Tarsals|Tarsal;*Hyoid;Incus|Anvil;Malleus|Hammer;Maxilla;Ilium;Ischium;Pubis;Talus;
+Calcaneus|Heel bone;Scaphoid;Occipital;Frontal;Parietal;Temporal;Sphenoid;Ethmoid;Zygomatic|Cheekbone;Vomer;Atlas;Axis;Lunate;Cuboid;Navicular;Capitate;Hamate;Pisiform;Triquetrum;Trapezium;Trapezoid;Nasal;Lacrimal;Palatine`}
+];
+
+/* ---------- matching and scoring ---------- */
+const TIERS = [
+  {name:'Dry hole', pts:0, mark:'·'},
+  {name:'Gravel', pts:10, mark:'▁'},
+  {name:"Fool's gold", pts:15, mark:'▂'},
+  {name:'Copper', pts:30, mark:'▃'},
+  {name:'Silver', pts:60, mark:'▅'},
+  {name:'Gold', pts:85, mark:'▆'},
+  {name:'Diamond', pts:100, mark:'█'}
+];
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const keyOf = s => plain(s).replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+  .replace(/^the /,'').replace(/\bst\b/g,'saint').replace(/ /g,'');
+
+const BY_ID = {};
+for (const cat of CATS) {
+  cat.entries = cat.list.split(';').map(s => s.trim()).filter(Boolean).map((raw, i) => {
+    const fool = raw[0] === '*';
+    const [names, tags = ''] = raw.slice(fool ? 1 : 0).split('~');
+    return {i, fool, tags, names: names.split('|').map(n => n[0] === '=' ? {text: n.slice(1), short: true} : {text: n, short: false})};
+  });
+  cat.index = new Map();
+  for (const e of cat.entries) for (const n of e.names) if (!cat.index.has(keyOf(n.text))) cat.index.set(keyOf(n.text), {e, n});
+  BY_ID[cat.id] = cat;
+}
+
+// a rule narrows a prompt: {key, tag phrase or verb phrase, test(entry, name)}
+function ruleFor(cat, key) {
+  const [kind, x] = key.split('=');
+  const L = name => plain(name).replace(/[^a-z]/g,'');
+  const X = x && x.toUpperCase();
+  switch (kind) {
+    case 't': {
+      const [code, phrase, fn] = cat.tags.find(t => t[0] === x);
+      const test = fn || (code[0] === '!' ? e => !e.tags.includes(code[1]) : e => e.tags.includes(code));
+      return {key, tag: phrase, test};
+    }
+    case 's': return {key, verb: `starts with ${X}`, test: (e, n) => L(n).startsWith(x)};
+    case 'e': return {key, verb: `ends in ${X}`, test: (e, n) => L(n).endsWith(x)};
+    case 'c': return {key, verb: `has a${'x'.includes(x) ? 'n' : ''} ${X} in its name`, test: (e, n) => L(n).includes(x)};
+    case 'n': return {key, verb: `has exactly ${x} letters`, test: (e, n) => L(n).length === +x};
+    case 'g': return {key, verb: 'has 10 or more letters', test: (e, n) => L(n).length >= 10};
+    case 'd': return {key, verb: 'has a double letter', test: (e, n) => plain(n).split(/[^a-z]+/).some(w => /(.)\1/.test(w))};
+    case 'w': return {key, verb: 'is more than one word', test: (e, n) => n.trim().split(/[\s-]+/).length > 1};
+  }
+}
+function buildPrompt(id) {
+  const [catId, ...keys] = id.split('/');
+  const cat = BY_ID[catId];
+  const rules = keys.map(k => ruleFor(cat, k));
+  const tag = rules.find(r => r.tag), verbs = rules.filter(r => r.verb).map(r => r.verb);
+  const text = cat.ask + (tag ? ' ' + tag.tag : '') + (verbs.length ? ' that ' + verbs.join(' and ') : '');
+  const fits = (e, name) => rules.every(r => r.test(e, name));
+  const pool = cat.entries.filter(e => e.names.some(n => !n.short && fits(e, n.text)));
+  return {id, cat, rules, text, fits, pool};
+}
+function tierOf(prompt, entry) {
+  const pos = prompt.pool.indexOf(entry);
+  const p = prompt.pool.length > 1 ? pos / (prompt.pool.length - 1) : 1;
+  if (entry.fool && p >= .25) return 2;
+  return p < .28 ? 1 : p < .5 ? 3 : p < .72 ? 4 : p < .9 ? 5 : 6;
+}
+// edit distance that counts a swapped pair of letters as one slip
+function distance(a, b) {
+  const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+  }
+  return d[a.length][b.length];
+}
+// returns {status:'ok'|'suggest'|'rule'|'unclear'|'no', entry, name}
+function judge(prompt, typed) {
+  const cat = prompt.cat;
+  const k = keyOf(typed);
+  if (!k) return {status: 'no'};
+  const settle = ({e, n}, status) => {
+    // show the main name unless a spelling rule depends on the one typed
+    const name = !n.short && prompt.rules.some(r => r.verb) ? n.text : e.names[0].text;
+    return {status: prompt.fits(e, name) ? status : 'rule', entry: e, name};
+  };
+  for (const form of [k, k.replace(/ies$/,'y'), k.replace(/es$/,''), k.replace(/s$/,''), k.replace(/^bookof/,'')]) {
+    if (cat.index.has(form)) return settle(cat.index.get(form), 'ok');
+  }
+  const allow = k.length < 4 ? 0 : k.length < 8 ? 1 : 2;
+  if (!allow) return {status: 'no'};
+  let best = allow + 1, near = [];
+  for (const [key, hit] of cat.index) {
+    if (key.length < 4 || key[0] !== k[0] || Math.abs(key.length - k.length) > allow) continue;
+    const d = distance(k, key);
+    if (d < best) { best = d; near = [hit]; } else if (d === best && d <= allow) near.push(hit);
+  }
+  if (!near.length) return {status: 'no'};
+  const tries = near.map(h => settle(h, 'suggest'));
+  const good = tries.filter(t => t.status === 'suggest');
+  if (new Set(good.map(t => t.entry)).size === 1) return good[0];
+  return {status: good.length ? 'unclear' : 'no'};
+}
+
+/* ---------- endless prompt supply ---------- */
+const MIN_ANSWERS = 6;
+const poolCache = {};
+function promptPools(cat) {
+  if (poolCache[cat.id]) return poolCache[cat.id];
+  const size = cat.entries.length;
+  const ok = (id, max) => { const n = buildPrompt(id).pool.length; return n >= MIN_ANSWERS && n <= max; };
+  const tags = (cat.tags || []).map(t => `${cat.id}/t=${t[0]}`).filter(id => ok(id, size - 1));
+  let letterKeys = [];
+  if (cat.letters) {
+    for (const x of 'abcdefghijklmnopqrstuvwxyz') letterKeys.push('s=' + x, 'e=' + x);
+    for (const x of 'jkqvwxyz') letterKeys.push('c=' + x);
+    for (let n = 3; n <= 10; n++) letterKeys.push('n=' + n);
+    letterKeys.push('d', 'w', 'g');
+    letterKeys = letterKeys.filter(k => ok(`${cat.id}/${k}`, size * .7));
+  }
+  const combo = [];
+  for (const t of tags) for (const k of letterKeys) if (ok(`${t}/${k}`, size * .7)) combo.push(`${t}/${k}`);
+  for (const a of letterKeys.filter(k => k[0] === 's'))
+    for (const b of letterKeys.filter(k => k[0] === 'e' || k[0] === 'n'))
+      if (ok(`${cat.id}/${a}/${b}`, size * .7)) combo.push(`${cat.id}/${a}/${b}`);
+  return poolCache[cat.id] = {plain: [cat.id], tag: tags, letter: letterKeys.map(k => `${cat.id}/${k}`), combo};
+}
+const pick = list => list[Math.floor(Math.random() * list.length)];
+function pickDig(seen) {
+  const used = new Set(seen), ids = [], groups = new Set();
+  // leave out categories with nothing new to ask, unless that would leave fewer than seven
+  let cats = CATS.filter(c => Object.values(promptPools(c)).some(list => list.some(p => !used.has(p))));
+  if (new Set(cats.map(c => c.group || c.id)).size < 7) cats = CATS.slice();
+  while (ids.length < 7) {
+    let roll = Math.random() * cats.reduce((s, c) => s + c.w, 0);
+    const cat = cats.find(c => (roll -= c.w) < 0) || cats[cats.length - 1];
+    cats = cats.filter(c => c !== cat);
+    const group = cat.group || cat.id;
+    if (groups.has(group)) continue;
+    const pools = promptPools(cat);
+    const r = Math.random();
+    const first = r < .35 ? 'plain' : r < .6 ? 'tag' : r < .85 ? 'letter' : 'combo';
+    let id;
+    for (const kind of [first, 'plain', 'tag', 'letter', 'combo']) {
+      const fresh = pools[kind].filter(p => !used.has(p));
+      if (fresh.length) { id = pick(fresh); break; }
+    }
+    ids.push(id || cat.id);
+    groups.add(group);
+  }
+  return ids;
+}
+
+/* ---------- game ---------- */
+const PREVIEW_MS = 3000, ANSWER_MS = 25000, SAVE_KEY = 'paydirt.v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const metres = pts => (pts * 10).toLocaleString('en-US') + ' m';
+let save = {best: 0, digs: 0, seen: []};
+try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY))); } catch {}
+const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
+
+let S = {screen: 'home'};
+let current = null; // the prompt on screen
+const total = () => (S.res || []).reduce((s, r) => s + TIERS[r.tier].pts, 0);
+
+function chrome() {
+  $('stats').textContent = save.digs ? `Best ${metres(save.best)} · ${save.digs} dig${save.digs > 1 ? 's' : ''}` : '';
+  $('bore').style.height = (S.screen === 'home' ? 0 : total() / 700 * 96) + '%';
+}
+
+function renderHome() {
+  S = {screen: 'home'};
+  $('view').innerHTML = `
+    <h1>The rarer your answer, the deeper you dig</h1>
+    <p>Seven prompts, 25 seconds each. Type one correct answer to each. Dig as many times as you like.</p>
+    <table><tbody>${[6,5,4,3,2,1].map(t => `<tr><td><span class="chip t${t}">${TIERS[t].name}</span></td><td>${TIERS[t].pts} pts</td><td>${metres(TIERS[t].pts)}</td></tr>`).join('')}</tbody></table>
+    <button id="start">Start digging</button>
+    <p class="small" style="margin-top:14px">Fool's gold is the answer that sounds obscure but everyone reaches for. Rarity is ranked by hand, not measured from players.</p>`;
+  $('start').onclick = startDig;
+  chrome();
+}
+
+function startDig() {
+  const ids = pickDig(save.seen);
+  save.seen = save.seen.concat(ids).slice(-300);
+  store();
+  S = {screen: 'play', ids, i: 0, res: []};
+  startPrompt();
+}
+
+function startPrompt() {
+  S.phase = 'preview';
+  S.end = Date.now() + PREVIEW_MS;
+  S.suggest = null;
+  renderPlay();
+  $('answer').focus({preventScroll: true});
+  window.scrollTo(0, 0);
+}
+
+function renderPlay() {
+  current = buildPrompt(S.ids[S.i]);
+  const pips = S.ids.map((_, i) => `<i class="${S.res[i] ? 't' + S.res[i].tier : i === S.i ? 'now' : ''}"></i>`).join('');
+  $('view').innerHTML = `
+    <div class="meta"><span>Prompt ${S.i + 1} of 7</span><span class="pips" id="pips">${pips}</span><span id="depth">${metres(total())}</span></div>
+    <h2 id="prompt">${esc(current.text)}</h2>
+    <div id="live">
+      <form class="entry" id="form">
+        <input type="text" id="answer" aria-label="Your answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <button id="go">Dig</button>
+      </form>
+      <div class="timer"><div class="bar"><b id="fill"></b></div><span class="secs" id="secs"></span></div>
+      <p id="msg" aria-live="polite"></p>
+      <div class="row"><button type="button" class="ghost" id="pass">Pass</button><button type="button" class="link" id="quit">Quit this dig</button></div>
+    </div>`;
+  const input = $('answer');
+  input.addEventListener('beforeinput', ev => { if (S.phase !== 'answer') ev.preventDefault(); });
+  input.addEventListener('input', () => { S.suggest = null; });
+  $('form').onsubmit = ev => { ev.preventDefault(); submit(); };
+  $('pass').onclick = () => { if (S.phase === 'answer') finish(null, 'passed'); };
+  $('quit').onclick = renderHome;
+  if (S.phase === 'reveal') renderReveal();
+  else paintClock();
+  chrome();
+}
+
+function paintClock() {
+  const left = Math.max(0, S.end - Date.now());
+  const preview = S.phase === 'preview';
+  $('secs').textContent = Math.ceil(left / 1000);
+  $('fill').style.width = preview ? '100%' : (left / ANSWER_MS * 100) + '%';
+  $('go').disabled = $('pass').disabled = preview;
+  if (preview) $('msg').textContent = `Read the prompt. The clock starts in ${Math.ceil(left / 1000)}.`;
+}
+
+function tick() {
+  if (S.screen !== 'play' || S.phase === 'reveal') return;
+  if (Date.now() >= S.end) {
+    if (S.phase === 'answer') return finish(null, 'ran out of time');
+    S.phase = 'answer';
+    S.end = Date.now() + ANSWER_MS;
+    $('msg').textContent = 'Go.';
+  }
+  paintClock();
+}
+
+function submit() {
+  if (S.phase !== 'answer') return;
+  if (Date.now() >= S.end) return finish(null, 'ran out of time');
+  const input = $('answer');
+  if (!input.value.trim()) return;
+  const r = judge(current, input.value);
+  if (r.status === 'ok' || (r.status === 'suggest' && S.suggest === keyOf(input.value))) return finish(r);
+  let msg;
+  if (r.status === 'suggest') { S.suggest = keyOf(input.value); msg = `Did you mean ${r.name}? Press Dig again to lock it in.`; }
+  else if (r.status === 'rule') msg = `${r.name} is real, but it doesn't fit this prompt. Try another.`;
+  else if (r.status === 'unclear') msg = 'That is close to more than one answer. Check the spelling.';
+  else msg = 'Not on the list. Try another.';
+  $('msg').textContent = msg;
+  input.classList.remove('shake');
+  void input.offsetWidth;
+  input.classList.add('shake');
+  input.focus();
+  input.select();
+}
+
+function finish(hit, why) {
+  const tier = hit ? tierOf(current, hit.entry) : 0;
+  S.res.push(hit ? {tier, name: hit.name} : {tier, why});
+  S.phase = 'reveal';
+  renderPlay();
+  setTimeout(() => $('next')?.focus({preventScroll: true}), 350);
+}
+
+function renderReveal() {
+  const r = S.res[S.i], t = TIERS[r.tier], last = S.i === 6;
+  $('live').innerHTML = `
+    <div class="strike" role="status">
+      <span class="chip t${r.tier}">${t.name}</span>
+      <div class="gain">+${metres(t.pts)}</div>
+      <p>${r.name ? `<b>${esc(r.name)}</b> · ${t.pts} points` : `You ${r.why}. No points.`}</p>
+      <button type="button" id="next">${last ? 'See results' : 'Next prompt'}</button>
+    </div>`;
+  $('next').onclick = () => {
+    if (!last) { S.i++; startPrompt(); return; }
+    S.screen = 'results';
+    save.digs++;
+    save.best = Math.max(save.best, total());
+    store();
+    renderResults();
+    window.scrollTo(0, 0);
+  };
+}
+
+const rankFor = pts => pts >= 450 ? 'Diamond strike' : pts >= 351 ? 'Gold strike' : pts >= 251 ? 'Silver strike' : pts >= 151 ? 'Copper strike' : 'Gravel pit';
+
+function renderResults() {
+  const pts = total();
+  const share = `Paydirt: ${metres(pts)} (${pts} of 700)\n${S.res.map(r => TIERS[r.tier].mark).join(' ')}\n${rankFor(pts)}`;
+  const rows = S.ids.map((id, i) => {
+    const p = buildPrompt(id), r = S.res[i];
+    const all = [6,5,4,3,2,1].map(t => {
+      const names = p.pool.filter(e => tierOf(p, e) === t).map(e => e.names.find(n => !n.short && p.fits(e, n.text)).text);
+      return names.length ? `<p><span class="chip t${t}">${TIERS[t].name}</span> ${esc(names.join(', '))}</p>` : '';
+    }).join('');
+    return `<li><div class="q">${esc(p.text)}</div>
+      <div class="a"><span>${r.name ? esc(r.name) : 'No answer'}</span><span class="chip t${r.tier}">${TIERS[r.tier].name} ${TIERS[r.tier].pts}</span></div>
+      <details><summary>All ${p.pool.length} answers</summary>${all}</details></li>`;
+  }).join('');
+  $('view').innerHTML = `
+    <h1>${metres(pts)} deep</h1>
+    <p><b>${rankFor(pts)}.</b> ${pts} of 700 points.</p>
+    <div class="row"><button type="button" id="again">Dig again</button><button type="button" class="ghost" id="copy">Copy result</button></div>
+    <p class="small" id="copied" aria-live="polite" style="margin-top:8px"></p>
+    <pre id="share">${esc(share)}</pre>
+    <ol class="results">${rows}</ol>
+    <button type="button" class="link" id="home">Back to the start</button>`;
+  $('again').onclick = startDig;
+  $('home').onclick = renderHome;
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(share); $('copied').textContent = 'Copied.'; }
+    catch { getSelection().selectAllChildren($('share')); $('copied').textContent = 'Copying is blocked here. The result is selected, so copy it by hand.'; }
+  };
+  chrome();
+}
+
+function boot(data) {
+  setInterval(tick, 100);
+  if (data?.S?.screen === 'play') {
+    S = data.S;
+    S.end = Date.now() + (data.left || 0);
+    renderPlay();
+  } else if (data?.S?.screen === 'results') {
+    S = data.S;
+    renderResults();
+  } else renderHome();
+}
+window.claude?.hot?.snapshot?.(() => ({S, left: Math.max(0, (S.end || 0) - Date.now())}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+</script>
+</body>
+</html>
