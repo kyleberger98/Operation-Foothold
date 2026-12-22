@@ -72,6 +72,8 @@ input[type=text]{flex:1;min-width:0;font:700 20px var(--body);padding:10px 12px;
 .bar b{display:block;height:100%;width:100%;background:var(--charcoal)}
 .secs{font:900 30px/1 var(--display);min-width:2.2ch;text-align:right;font-variant-numeric:tabular-nums}
 #msg{min-height:3em;margin:10px 0 0;font-weight:700}
+.suggest{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:2px solid var(--ink);border-radius:3px;background:var(--chalk);font-size:18px}
+.suggest[hidden]{display:none}
 .shake{animation:shake .25s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .strike{margin-top:18px;border-top:2px solid var(--charcoal);padding-top:14px}
@@ -257,14 +259,18 @@ Cranberry;Tangerine;Honeydew;*Dragon fruit|Pitaya;Nectarine;Guava;Passion fruit;
 Gooseberry;Elderberry;Boysenberry;Blackcurrant;Redcurrant;Currant;Tamarind;Quince;Pomelo|Pummelo;Rambutan;Huckleberry;Acai;Goji berry|Wolfberry;Prickly pear|Cactus pear;Mangosteen;Breadfruit;Blood orange;Yuzu;Crabapple;
 Longan;Loquat;Soursop|Guanabana;Cherimoya;Cloudberry;Lingonberry;Bilberry;Ugli fruit;Jujube;Pawpaw;Feijoa;Sapodilla;Kiwano|Horned melon;Ackee;Salak|Snake fruit;Marionberry;Loganberry;Physalis|Ground cherry;Miracle fruit;
 Sea buckthorn;Damson;Bergamot;Custard apple;Sugar apple|Sweetsop;Aronia|Chokeberry;Medlar;Mamey sapote|Mamey;Black sapote;Jabuticaba;Cupuacu;Noni;Naranjilla|Lulo;Barberry;Rowanberry;Serviceberry|Saskatoon berry;Canistel;
-Langsat;Santol;Cempedak;Marang`},
+Langsat;Santol;Cempedak;Marang;
+Tangelo;Satsuma;Calamansi;Finger lime;Buddha's hand;Citron;Acerola;Surinam cherry|Pitanga;Honeyberry|Haskap;Salmonberry;Dewberry;Wineberry;Goumi;Rose hip;Sloe;Hawthorn;Camu camu;White sapote;Star apple;
+Rose apple;Wax apple|Java apple;Ambarella;Bael;Wood apple;Duku;Mamoncillo|Spanish lime`},
 
 {id:'veg', ask:'Name a vegetable', w:2, letters:true,
  list:`Carrot;Broccoli;Potato;Lettuce;Onion;Cucumber;Spinach;Corn|Maize;Celery;Cauliflower;Tomato;Cabbage;Peas|Pea;Green bean|String bean;Bell pepper|Pepper|Capsicum;Zucchini|Courgette;Kale;Asparagus;Mushroom;Garlic;Sweet potato;
 Radish;Eggplant|Aubergine;Brussels sprouts|Brussel sprouts;Squash;Pumpkin;Beet|Beetroot;Artichoke;Turnip;Leek;Yam;Okra;Parsnip;Arugula|Rocket;Bok choy|Pak choi;Shallot;Scallion|Green onion|Spring onion;Avocado;Chard|Swiss chard;
-Collard greens|Collards;Ginger;Butternut squash;*Rutabaga|Swede;*Kohlrabi;Fennel;Rhubarb;Watercress;Endive;Radicchio;Romaine;Daikon;Jicama;Horseradish;Chives;Lima bean;Snow pea;Snap pea|Sugar snap pea;Edamame;Chickpea;Lentil;
+Collard greens|Collards;Ginger;Butternut squash;*Rutabaga|Swede;*Kohlrabi;Fennel;Rhubarb;Watercress;Endive;Radicchio;Romaine;Daikon;Jicama;Horseradish;Chives;Lima bean;Snow pea;Fava bean|Broad bean;Jalapeno;Snap pea|Sugar snap pea;Edamame;Chickpea;Lentil;
 Bean sprouts;Bamboo shoots;Water chestnut;Mustard greens;Turnip greens;Taro;Cassava|Yuca;Celeriac;Iceberg lettuce;Acorn squash;Spaghetti squash;Kidney bean;Black bean;Tomatillo;Chayote;Nopales|Nopal;Romanesco;
-Sunchoke|Jerusalem artichoke;Lotus root;Seaweed;Fiddlehead;Sorrel;Cress;Purslane;Mizuna;Salsify;Cardoon;Broccolini;Napa cabbage;Wasabi;Burdock;Oca;Mache`},
+Sunchoke|Jerusalem artichoke;Lotus root;Seaweed;Fiddlehead;Sorrel;Cress;Purslane;Mizuna;Salsify;Cardoon;Broccolini;Napa cabbage;Wasabi;Burdock;Oca;Mache;
+Soybean;Pinto bean;Navy bean;Parsley;Cilantro;Bitter melon;Winter melon;Gourd;Kabocha;Delicata squash;Escarole;Frisee;Dandelion greens;Nettle;Samphire;Gai lan|Chinese broccoli;Choy sum;Tatsoi;Celtuce;
+Amaranth;Arrowroot;Yacon;Ulluco;Crosne`},
 
 {id:'dogs', ask:'Name a dog breed', w:3, letters:true,
  list:`Labrador Retriever|=Labrador|=Lab;German Shepherd;Golden Retriever;Poodle;Bulldog|English Bulldog;Beagle;Chihuahua;Pug;Dachshund|=Wiener dog;Siberian Husky|=Husky;Rottweiler;Boxer;Yorkshire Terrier|=Yorkie;Dalmatian;
@@ -272,22 +278,31 @@ French Bulldog|=Frenchie;Great Dane;Shih Tzu;Doberman Pinscher|Doberman;Corgi|=W
 Boston Terrier;Saint Bernard;Shiba Inu;Greyhound;Collie;Bernese Mountain Dog;Bloodhound;Akita;Mastiff;Basset Hound;Schnauzer;Jack Russell Terrier|=Jack Russell;Cavalier King Charles Spaniel|=King Charles Spaniel;Havanese;
 Newfoundland;Samoyed;Bichon Frise;Shar Pei;Goldendoodle;Labradoodle;Pekingese;Whippet;Weimaraner;Alaskan Malamute|=Malamute;Irish Setter;Vizsla;Australian Cattle Dog|Blue Heeler|Heeler;Shetland Sheepdog|=Sheltie;Great Pyrenees;
 Bull Terrier;Scottish Terrier|=Scottie;West Highland White Terrier|=Westie;Cane Corso;Irish Wolfhound;Rhodesian Ridgeback;Papillon;Lhasa Apso;Airedale Terrier|=Airedale;Afghan Hound;Old English Sheepdog;
-Springer Spaniel|=English Springer Spaniel;Pointer;Belgian Malinois|=Malinois;Portuguese Water Dog;American Eskimo Dog;Miniature Pinscher|=Min Pin;Staffordshire Bull Terrier|=Staffordshire Terrier;Chinese Crested;*Borzoi;Basenji;
+German Shorthaired Pointer|=German Pointer;Springer Spaniel|=English Springer Spaniel;Pointer;Belgian Malinois|=Malinois;Portuguese Water Dog;American Eskimo Dog;Miniature Pinscher|=Min Pin;Staffordshire Bull Terrier|=Staffordshire Terrier;Chinese Crested;*Borzoi;Basenji;
 Saluki;Italian Greyhound;Tibetan Mastiff;Dogo Argentino;Brittany;Coonhound;Foxhound;Cairn Terrier;Fox Terrier;Keeshond;*Komondor;Puli;Leonberger;*Xoloitzcuintli|=Xolo|=Mexican Hairless;Bedlington Terrier;Kerry Blue Terrier;
 Wheaten Terrier;Dogue de Bordeaux|=French Mastiff;Lagotto Romagnolo;Pharaoh Hound;Norwegian Elkhound;Schipperke;Affenpinscher;Japanese Chin;Brussels Griffon;Boerboel;Plott Hound;Otterhound;Lowchen;Azawakh;Mudi;
-Norwegian Lundehund;Catahoula Leopard Dog|=Catahoula`},
+Norwegian Lundehund;Catahoula Leopard Dog|=Catahoula;
+Cockapoo;Maltipoo;Cavapoo;Bernedoodle;Puggle;Sheepadoodle;Schnoodle;American Bulldog;American Bully;Rat Terrier;Border Terrier;Norfolk Terrier;Norwich Terrier;Welsh Terrier;Irish Terrier;Silky Terrier;
+Tibetan Terrier;Skye Terrier;Sealyham Terrier;Manchester Terrier;Giant Schnauzer;English Setter;Gordon Setter;Chesapeake Bay Retriever;Flat-Coated Retriever;Curly-Coated Retriever;Nova Scotia Duck Tolling Retriever|=Toller;
+German Wirehaired Pointer;Anatolian Shepherd;Dutch Shepherd;Belgian Tervuren;Briard;Beauceron;Bouvier des Flandres;Harrier;Redbone Coonhound;Bluetick Coonhound;Scottish Deerhound;Clumber Spaniel;Tibetan Spaniel`},
 
 {id:'instruments', ask:'Name a musical instrument', group:'music', w:2, letters:true,
- list:`Piano;Guitar;Drums|Drum;Violin;Flute;Trumpet;Saxophone|=Sax;Clarinet;Cello;Trombone;Tuba;Harp;Ukulele;Banjo;Bass guitar|=Bass;Oboe;French horn;Xylophone;Triangle;Harmonica;Accordion;Viola;Double bass|Upright bass;Bagpipes;Organ;
+ list:`Piano;Guitar;Drums|Drum;Violin;Flute;Trumpet;Saxophone|=Sax;Clarinet;Cello;Trombone;Tuba;Harp;Ukulele;Banjo;Bass guitar|=Bass;Electric guitar;Drum kit|=Drum set;Oboe;French horn;Xylophone;Triangle;Harmonica;Accordion;Viola;Double bass|Upright bass;Bagpipes;Organ;
 Tambourine;Cymbals|Cymbal;Piccolo;Mandolin;Bassoon;Recorder;Keyboard;Maracas;Bongos;Timpani|Kettle drum;Marimba;Kazoo;Cowbell;Sitar;*Didgeridoo;Synthesizer|=Synth;Harpsichord;*Theremin;Glockenspiel;Vibraphone;Conga;Djembe;Lute;Lyre;
 Pan flute|Pan pipes;Cornet;Bugle;Euphonium;English horn|Cor anglais;Castanets;Gong;Snare drum;Steel drum|Steelpan;Tabla;Shamisen;Koto;Erhu;Balalaika;Bouzouki;Dulcimer;Zither;Ocarina;Melodica;Celesta;Sousaphone;Flugelhorn;Fiddle;
 Contrabassoon;Kalimba|Thumb piano;Cajon;Guiro;Washboard;Jaw harp|Jew's harp;Tin whistle|Penny whistle;Shofar;Alphorn;*Hurdy-gurdy;Glass harmonica;Duduk;Oud;Pipa;Kora;Charango;Concertina;Cimbalom;Sarangi;Nyckelharpa;Crumhorn;
-Serpent;Sackbut;Ondes Martenot;Keytar;Autoharp;Vibraslap;Slide whistle`},
+Serpent;Sackbut;Ondes Martenot;Keytar;Autoharp;Vibraslap;Slide whistle;
+Bass drum;Chimes|Tubular bells;Handbells|=Handbell|=Bells;Wood block;Claves;Shaker;Rainstick;Vuvuzela;Bodhran;Taiko;Handpan|=Hang drum;Musical saw;Clavichord;Mellotron;Otamatone;Omnichord;
+Pedal steel guitar|=Pedal steel;Bass clarinet;Baritone horn|=Baritone;Mellophone;Shakuhachi;Bansuri;Dizi;Guqin;Sarod;Veena;Viola da gamba;Shawm;Ophicleide`},
 
 {id:'cars', ask:'Name a car brand', w:2, letters:true,
  list:`Toyota;Ford;Honda;Chevrolet|=Chevy;BMW;Mercedes-Benz|=Mercedes;Tesla;Nissan;Audi;Jeep;Hyundai;Kia;Volkswagen|=VW;Subaru;Mazda;Lexus;Ferrari;Porsche;Lamborghini;Dodge;GMC;Cadillac;Volvo;Buick;Chrysler;Acura;Jaguar;Land Rover;
 Mini|=Mini Cooper;Mitsubishi;Infiniti;Lincoln;Ram;Bentley;Rolls-Royce;Maserati;Bugatti;Fiat;Alfa Romeo;Aston Martin;Suzuki;McLaren;Genesis;Rivian;Pontiac;Hummer;Saturn;Peugeot;Renault;Citroen;Isuzu;Lucid;Oldsmobile;Mercury;Plymouth;
-Scion;Polestar;*Saab;Skoda;BYD;Opel;Vauxhall;SEAT;Dacia;Lotus;*Koenigsegg;Pagani;Smart;Maybach;DeLorean;Daewoo;Lancia;Tata;Mahindra;Geely;Chery;Studebaker;Packard;Edsel;MG;Morgan;Triumph;Holden;Lada;Proton`},
+Scion;Polestar;Datsun;Fisker;*Saab;Skoda;BYD;Opel;Vauxhall;SEAT;Dacia;Lotus;*Koenigsegg;Pagani;Smart;Maybach;DeLorean;Daewoo;Lancia;Tata;Mahindra;Geely;Chery;Studebaker;Packard;Edsel;MG;Morgan;Triumph;Holden;Lada;Proton;
+Alpine;Abarth;Cupra;Daihatsu;AMC|=American Motors;Shelby;Rimac;VinFast;Rover;Austin;Yugo;Geo;Eagle;NIO;Xpeng;SsangYong;Great Wall;Haval;Changan;Hongqi;Zeekr;Li Auto;DS|=DS Automobiles;Maruti|=Maruti Suzuki;
+Karma;Scout;Ineos;Faraday Future;Lordstown;Canoo;Aptera;Trabant;Hudson;Nash;Willys;Kaiser;Duesenberg;Tucker;Stutz;Cord;Auburn;Pierce-Arrow;Hispano-Suiza;TVR;Spyker;Saleen;Hennessey;Noble;Caterham;Ariel;Wiesmann;
+Gumpert|Apollo;Zenvo;Pininfarina;De Tomaso;Brabus;Jensen;Bristol;Sunbeam;Talbot;Simca;Borgward;Moskvitch;GAZ;Perodua;Dongfeng;BAIC;JAC;FAW;GAC;Wuling;Maxus;Lynk & Co;Rezvani;Czinger;Panoz;Vector;Donkervoort;Ginetta;
+Radical;KTM;SSC;Autobianchi;Innocenti;Iso;Bizzarrini`},
 
 {id:'moons', ask:'Name a moon in our solar system', w:1,
  list:`Moon|=Luna|=Our moon|=Earth's moon;Titan;Europa;Io;Ganymede;Phobos;Callisto;Deimos;*Enceladus;Triton;Charon;Titania;Oberon;Miranda;Rhea;Mimas;Iapetus;Dione;Tethys;Ariel;Umbriel;Nereid;Hyperion;Phoebe;Amalthea;Janus;
@@ -321,7 +336,14 @@ for (const cat of CATS) {
     return {i, fool, tags, names: names.split('|').map(n => n[0] === '=' ? {text: n.slice(1), short: true} : {text: n, short: false})};
   });
   cat.index = new Map();
-  for (const e of cat.entries) for (const n of e.names) if (!cat.index.has(keyOf(n.text))) cat.index.set(keyOf(n.text), {e, n});
+  cat.targets = [];
+  for (const e of cat.entries) for (const n of e.names) {
+    const key = keyOf(n.text), words = n.text.split(/[\s-]+/);
+    if (!cat.index.has(key)) cat.index.set(key, {e, n});
+    cat.targets.push({key, e, n, part: 0});
+    if (words.length > 1) for (const w of [words[0], words[words.length - 1]].map(keyOf))
+      if (w.length >= 4) cat.targets.push({key: w, e, n, part: 1});
+  }
   BY_ID[cat.id] = cat;
 }
 
@@ -371,32 +393,37 @@ function distance(a, b) {
   }
   return d[a.length][b.length];
 }
-// returns {status:'ok'|'suggest'|'rule'|'unclear'|'no', entry, name}
+// Autocorrect: anything that is not an exact answer is offered the closest valid one, to accept or reject.
+// Typos allowed by length: none up to 4 letters, one for 5 to 7, two beyond that.
+// returns {status:'ok'|'suggest'|'rule'|'no', entry, name}
 function judge(prompt, typed) {
   const cat = prompt.cat;
   const k = keyOf(typed);
   if (!k) return {status: 'no'};
-  const settle = ({e, n}, status) => {
-    // show the main name unless a spelling rule depends on the one typed
-    const name = !n.short && prompt.rules.some(r => r.verb) ? n.text : e.names[0].text;
-    return {status: prompt.fits(e, name) ? status : 'rule', entry: e, name};
-  };
-  for (const form of [k, k.replace(/ies$/,'y'), k.replace(/es$/,''), k.replace(/s$/,''), k.replace(/^bookof/,'')]) {
-    if (cat.index.has(form)) return settle(cat.index.get(form), 'ok');
+  // show the main name unless a spelling rule depends on the one matched
+  const nameFor = (e, n) => !n.short && prompt.rules.some(r => r.verb) ? n.text : e.names[0].text;
+  const forms = [k, k.replace(/ies$/,'y'), k.replace(/es$/,''), k.replace(/s$/,''), k.replace(/^bookof/,'')];
+  const exact = forms.map(f => cat.index.get(f)).find(Boolean);
+  const exactName = exact && nameFor(exact.e, exact.n);
+  if (exact && prompt.fits(exact.e, exactName)) return {status: 'ok', entry: exact.e, name: exactName};
+
+  const allow = k.length <= 4 ? 0 : k.length <= 7 ? 1 : 2;
+  const valid = new Set(prompt.pool);
+  let best = null;
+  for (const t of cat.targets) {
+    if (!valid.has(t.e)) continue;
+    const name = nameFor(t.e, t.n);
+    if (!prompt.fits(t.e, name)) continue;
+    let d = Infinity;
+    for (const f of new Set([k, k.replace(/s$/,'')]))
+      if (Math.abs(f.length - t.key.length) <= allow) d = Math.min(d, distance(f, t.key));
+    if (d > allow) continue;
+    // closest first, then whole names over single words, same first letter, best known
+    const score = d * 1e6 + t.part * 1e5 + (t.key[0] === k[0] ? 0 : 1e4) + t.e.i;
+    if (!best || score < best.score) best = {score, status: 'suggest', entry: t.e, name};
   }
-  const allow = k.length < 4 ? 0 : k.length < 8 ? 1 : 2;
-  if (!allow) return {status: 'no'};
-  let best = allow + 1, near = [];
-  for (const [key, hit] of cat.index) {
-    if (key.length < 4 || key[0] !== k[0] || Math.abs(key.length - k.length) > allow) continue;
-    const d = distance(k, key);
-    if (d < best) { best = d; near = [hit]; } else if (d === best && d <= allow) near.push(hit);
-  }
-  if (!near.length) return {status: 'no'};
-  const tries = near.map(h => settle(h, 'suggest'));
-  const good = tries.filter(t => t.status === 'suggest');
-  if (new Set(good.map(t => t.entry)).size === 1) return good[0];
-  return {status: good.length ? 'unclear' : 'no'};
+  if (best) return best;
+  return exact ? {status: 'rule', entry: exact.e, name: exactName} : {status: 'no'};
 }
 
 /* ---------- endless prompt supply ---------- */
@@ -507,18 +534,31 @@ function renderPlay() {
         <button id="go">Dig</button>
       </form>
       <div class="timer"><div class="bar"><b id="fill"></b></div><span class="secs" id="secs"></span></div>
+      <div class="suggest" id="suggest" role="alert" hidden>
+        <span>Did you mean <b id="guess"></b>?</span>
+        <span class="row"><button type="button" id="yes">Yes</button><button type="button" class="ghost" id="no">No</button></span>
+      </div>
       <p id="msg" aria-live="polite"></p>
       <div class="row"><button type="button" class="ghost" id="pass">Pass</button><button type="button" class="link" id="quit">Quit this dig</button></div>
     </div>`;
   const input = $('answer');
   input.addEventListener('beforeinput', ev => { if (S.phase !== 'answer') ev.preventDefault(); });
-  input.addEventListener('input', () => { S.suggest = null; });
+  input.addEventListener('input', dropSuggestion);
+  input.addEventListener('keydown', ev => { if (ev.key === 'Escape') dropSuggestion(); });
+  $('yes').onclick = () => { if (S.phase === 'answer' && S.suggest) finish(S.suggest.hit); };
+  $('no').onclick = () => { dropSuggestion(); input.focus(); input.select(); };
   $('form').onsubmit = ev => { ev.preventDefault(); submit(); };
   $('pass').onclick = () => { if (S.phase === 'answer') finish(null, 'passed'); };
   $('quit').onclick = renderHome;
   if (S.phase === 'reveal') renderReveal();
   else paintClock();
   chrome();
+}
+
+function dropSuggestion() {
+  S.suggest = null;
+  const banner = $('suggest');
+  if (banner) banner.hidden = true;
 }
 
 function paintClock() {
@@ -546,18 +586,23 @@ function submit() {
   if (Date.now() >= S.end) return finish(null, 'ran out of time');
   const input = $('answer');
   if (!input.value.trim()) return;
+  // pressing Enter again on the same text accepts the suggestion
+  if (S.suggest && S.suggest.typed === input.value) return finish(S.suggest.hit);
+  dropSuggestion();
   const r = judge(current, input.value);
-  if (r.status === 'ok' || (r.status === 'suggest' && S.suggest === keyOf(input.value))) return finish(r);
-  let msg;
-  if (r.status === 'suggest') { S.suggest = keyOf(input.value); msg = `Did you mean ${r.name}? Press Dig again to lock it in.`; }
-  else if (r.status === 'rule') msg = `${r.name} is real, but it doesn't fit this prompt. Try another.`;
-  else if (r.status === 'unclear') msg = 'That is close to more than one answer. Check the spelling.';
-  else msg = 'Not on the list. Try another.';
-  $('msg').textContent = msg;
+  if (r.status === 'ok') return finish(r);
+  input.focus();
+  if (r.status === 'suggest') {
+    S.suggest = {typed: input.value, hit: {entry: r.entry, name: r.name}};
+    $('guess').textContent = r.name;
+    $('suggest').hidden = false;
+    $('msg').textContent = '';
+    return;
+  }
+  $('msg').textContent = r.status === 'rule' ? `${r.name} is real, but it doesn't fit this prompt. Try another.` : 'Not on the list. Try another.';
   input.classList.remove('shake');
   void input.offsetWidth;
   input.classList.add('shake');
-  input.focus();
   input.select();
 }
 
