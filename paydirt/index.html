@@ -85,9 +85,6 @@ input[type=text]{flex:1;min-width:0;font:700 20px var(--body);padding:10px 12px;
 .results li{border-top:1px solid var(--slate);padding:10px 0}
 .results .q{font-weight:700}
 .results .a{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:4px}
-details{margin-top:6px;font-size:14px}
-summary{cursor:pointer;color:var(--stone)}
-details p{margin:8px 0 0}
 pre{font:16px/1.6 monospace;background:var(--chalk);border:1px solid var(--slate);padding:10px 12px;white-space:pre-wrap;user-select:all}
 @media (max-width:380px){.stage{grid-template-columns:42px minmax(0,1fr);gap:10px}.bore{left:4px}}
 @media (prefers-reduced-motion:reduce){.bore{transition:none}.shake{animation:none}}
@@ -875,14 +872,8 @@ function renderResults() {
   const share = `Paydirt: ${metres(pts)} (${pts} of 700)\n${S.res.map(r => TIERS[r.tier].mark).join(' ')}\n${rankFor(pts)}`;
   const rows = S.ids.map((id, i) => {
     const p = buildPrompt(id), r = S.res[i];
-    const all = [6,5,4,3,2,1].map(t => {
-      const names = p.pool.filter(e => tierOf(p, e) === t).map(e => e.names.find(n => !n.short && p.fits(e, n.text)).text)
-        .sort((a, b) => a.localeCompare(b));
-      return names.length ? `<p><span class="chip t${t}">${TIERS[t].name}</span> <b>${names.length}</b> · ${esc(names.join(', '))}</p>` : '';
-    }).join('');
     return `<li><div class="q">${esc(p.text)}</div>
-      <div class="a"><span>${r.name ? esc(r.name) : 'No answer'}</span><span class="chip t${r.tier}">${TIERS[r.tier].name} ${TIERS[r.tier].pts}</span></div>
-      <details><summary>All ${p.pool.length} answers</summary>${all}</details></li>`;
+      <div class="a"><span>${r.name ? esc(r.name) : 'No answer'}</span><span class="chip t${r.tier}">${TIERS[r.tier].name} ${TIERS[r.tier].pts}</span></div></li>`;
   }).join('');
   $('view').innerHTML = `
     <h1>${metres(pts)} deep</h1>
